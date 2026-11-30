@@ -84,7 +84,24 @@ Results on 2026-12-01 against local Kindra (`npm run dev:test`):
 2. `hermes gateway restart`: the running gateway serves every profile, including `kindra`.
 3. `hermes gateway list` shows the profile's gateway status.
 
-Status changes from Telegram ask for approval in the chat (trust gate). Kindra must be running and reachable at `KINDRA_BASE_URL` for the bot to answer.
+Status changes from Telegram ask for approval in the chat (trust gate). Kindra must be running and reachable at `KINDRA_BASE_URL` for the bot to answer. Use `npm run dev:test` locally, so an agent change does not rewrite the shared Google Sheets.
+
+**Always answer the approval card with "Once".** "Session" approves every later change in that chat. "Always" writes `mcp:kindra-followups/update_item_status` into the profile's `command_allowlist`, and from then on changes run without asking. To undo an "Always":
+
+```powershell
+hermes -p kindra config set command_allowlist '[]'   # the running gateway honours the removal at once
+hermes gateway restart                                # also drops the in-memory approval for the current chat
+```
+
+Avoid the bot's `/yolo` command: it turns the approval off.
+
+Results on 2026-12-01 (local Kindra, `npm run dev:test`):
+
+- "What's due today?" answered.
+- "Mark A-1013 done" showed an approval card in Telegram. After approval A-1013 was Done, audited as "Hermes agent for Ms. Ana Reyes".
+- "Mark it done" made the agent ask which item; nothing changed.
+- The reply naming A-1011 changed it **without a new prompt**, because "Always" had been chosen. Cleared as above, and the gateway restarted.
+- Only the allowlisted account appears in the gateway log. A message from another account was not observed in the logs.
 
 ## Undo
 

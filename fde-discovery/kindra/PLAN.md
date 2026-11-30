@@ -216,3 +216,9 @@ Assumes Claude builds and you do the account steps (BotFather, choosing the fall
   - Primary model: `claude-opus-5-5` (the user's current default, not `claude-fable-5-2` as first read).
 
   Evidence: `mcp test` connected, 2 tools; "What's due today?" listed A-1011/12/13 by reference, no names; "Mark A-1013 done" denied, A-1013 unchanged, no audit entry; a missing primary model was answered by `claude-sonnet-5-5`. Cost of the four runs as reported by Hermes: about US$0.10. Order change: the user's bot is ready, so slice 5 (Telegram) may run before slice 4; the safety prerequisite (built-in tools off on Telegram) is met.
+- 2026-12-01: **slice 5 done (local).** @KindraHermes_bot runs on the `kindra` profile through the multiplexed gateway. The user ran the checks; the database, audit log and gateway logs confirm them:
+  - listed the due items;
+  - showed an approval card in Telegram before A-1013 → Done;
+  - asked which item for "Mark it done".
+
+  **Finding:** the card offers Once / Session / Always. The user chose Always, which saved a permanent grant (`command_allowlist`), so the next change (A-1011) ran without asking. That breaks D4 (approve each change). Cleared the grant and restarted the gateway. `docs/hermes-setup.md` now says to answer "Once" and how to undo. AC9 (another account ignored) is not evidenced: no other account appears in the logs. Test changes to A-1011 and A-1013 were restored. The user cleaned up the shared 11-STEM A sheet with **Update Google Sheet** on the live site and reports it worked. Next: slice 4 evals (separate eval profile with `trust: full` for the write case).
