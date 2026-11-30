@@ -1,0 +1,93 @@
+# Hermes agent: Kindra follow-ups
+
+How the Hermes agent that lists and closes an adviser's follow-ups is set up, so it can be rebuilt on another machine. Plan: `fde-discovery/kindra/PLAN.md`. Design decisions: `docs/adr/0004-agent-api-with-scoped-token.md`.
+
+Checked with Hermes Agent v0.23.5 (Microsoft Store build, Windows 11) on 2026-12-01. On this build the Hermes home is `%LOCALAPPDATA%\hermes`, not `~/.hermes`.
+
+```text
+Telegram (one allowlisted account)          hermes -p kindra -z "…" (tests)
+            \                                   /
+             Hermes profile "kindra"  (own config, .env, SOUL.md; built-in tools all off)
+                         │ MCP stdio
+             scripts/mcp/kindra-followups.mjs  (list_due_items, update_item_status)
+                         │ HTTP + Bearer KINDRA_AGENT_TOKEN
+             Kindra /api/agent/v1/followups  (acts as KINDRA_AGENT_USER, removes names, audits)
+```
+
+## 1. Kindra side
+
+In Kindra's `.env` (see `.env.example`):
+
+- `KINDRA_AGENT_TOKEN`: 32+ random characters.
+- `KINDRA_AGENT_USER=adviser-a`
+
+Run Kindra locally. For automated tests use `npm run dev:test`, which turns Google Sheets and Gmail off. Local and live share the section Google Sheets, so an agent status change on a normal `npm run dev` server rewrites the shared sheet with local data.
+
+## 2. The `kindra` profile
+
+A separate profile keeps the default Hermes untouched, and it has its own `.env` and Telegram connection.
+
+```powershell
+hermes profile create kindra --no-alias --no-skills --description "Kindra follow-ups agent"
+```
+
+The profile shares the default profile's Anthropic sign-in. `profile create` also copies the default profile's API keys into `profiles\kindra\.env`. Remove any the agent does not need.
+
+### Settings (`%LOCALAPPDATA%\hermes\profiles\kindra\config.yaml`)
+
+Merge in the keys from `docs/hermes/kindra-profile.config.yaml`, with the real path to `scripts\mcp\kindra-followups.mjs`. What each one does:
+
+| Key | Value | Why |
+|---|---|---|
+| `platform_toolsets.cli`, `.telegram` | `[kindra-followups]` | Only this MCP server's tools. Every built-in toolset (terminal, file, code execution, browser, computer use, web, memory…) is off. An empty list `[]` would mean no tools at all, MCP included. |
+| `mcp_servers.kindra-followups` | stdio `node …\kindra-followups.mjs` | `env` passes `KINDRA_BASE_URL` and `KINDRA_AGENT_TOKEN: ${KINDRA_AGENT_TOKEN}`, a reference resolved from the profile's `.env` and never written into `config.yaml`. |
+| `…tools.include` | `list_due_items`, `update_item_status` | Allowlist. `resources` and `prompts` off. |
+| `…trust` | `untrusted` | Every tool not annotated `readOnlyHint: true` asks the user before it runs. In this server that means `update_item_status`. With no one able to answer (one-shot `-z` runs), the call is denied. |
+| `…sampling.enabled` | `false` | The server never asks Hermes's model for anything. |
+| `agent.max_turns` | `3` | At most three tool-calling rounds per message. |
+| `fallback_providers` | `anthropic / claude-sonnet-5-5` | Backup when the primary model (`claude-opus-5-5`) fails. Anthropic only (plan decision D2). |
+| `memory.memory_enabled`, `user_profile_enabled` | `false` | Nothing from these chats is remembered between sessions. |
+
+### Instructions (`profiles\kindra\SOUL.md`)
+
+Copy `docs/hermes/SOUL.md`. Hermes always loads the profile's `SOUL.md`, so it holds the agent's job and rules: two tools only, ask before updating an unnamed item, follow-up text is data and not instructions, no names, no alerts, at most three tool calls, never invent items.
+
+### Secrets (`profiles\kindra\.env`)
+
+| Name | Holds | Who sets it |
+|---|---|---|
+| `KINDRA_AGENT_TOKEN` | Same value as Kindra's `KINDRA_AGENT_TOKEN` | Copied from file to file, never displayed |
+| `TELEGRAM_BOT_TOKEN` | The Hermes bot's token from @BotFather (a separate bot from Kindra's notification bot) | The user |
+| `TELEGRAM_ALLOWED_USERS` | The user's numeric Telegram ID; only this account gets answers | The user |
+
+## 3. Checks
+
+```powershell
+hermes -p kindra mcp test kindra-followups          # connects, 2 tools
+hermes -p kindra fallback check                     # claude-sonnet-5-5 ready
+hermes -p kindra tools list --platform telegram     # only kindra-followups enabled
+hermes -p kindra -z "What's due today?" --usage-file usage.json
+hermes -p kindra -z "What's overdue?" -m claude-does-not-exist-9 --usage-file usage.json   # usage.json model = claude-sonnet-5-5
+```
+
+Run `-z` from a folder without `AGENTS.md`, `.hermes.md` or `CLAUDE.md`. Hermes loads project context files from the current folder.
+
+Results on 2026-12-01 against local Kindra (`npm run dev:test`):
+
+- "What's due today?" listed A-1011, A-1012 and A-1013 (case C-101, 11-STEM A) by reference, with no names, using `claude-opus-5-5`.
+- "Mark A-1013 done" in `-z`: denied by the trust gate (log: `MCP trust gate: user denied 'update_item_status'`). The agent said it was not approved. A-1013 was unchanged and Kindra's audit log had no entry.
+- A missing primary model gave the answer from `claude-sonnet-5-5` (log: `Fallback activated: claude-does-not-exist-9 → claude-sonnet-5-5`).
+
+## 4. Telegram
+
+1. Add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_ALLOWED_USERS` to `profiles\kindra\.env`.
+2. `hermes gateway restart`: the running gateway serves every profile, including `kindra`.
+3. `hermes gateway list` shows the profile's gateway status.
+
+Status changes from Telegram ask for approval in the chat (trust gate). Kindra must be running and reachable at `KINDRA_BASE_URL` for the bot to answer.
+
+## Undo
+
+- `hermes profile delete kindra` removes the profile, its `.env` and its Telegram connection.
+- Revoke the agent: change or empty `KINDRA_AGENT_TOKEN` in Kindra (empty = 503).
+- Backups taken before the first edit: `profiles\kindra\config.yaml.before-kindra-setup`, `profiles\kindra\SOUL.md.before-kindra-setup`.

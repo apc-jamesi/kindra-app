@@ -1,0 +1,40 @@
+# Settings added to the Hermes 'kindra' profile (%LOCALAPPDATA%\hermes\profiles\kindra\config.yaml).
+# Merge these keys into that file; leave Hermes's own keys (_config_version, known_*_toolsets) as they are.
+# No secrets here: KINDRA_AGENT_TOKEN is resolved from the profile's .env. See docs/hermes-setup.md.
+model:
+  default: claude-opus-5-5
+  provider: anthropic
+  base_url: https://api.anthropic.com
+  api_mode: anthropic_messages
+platform_toolsets:
+  cli:
+  - kindra-followups
+  telegram:
+  - kindra-followups
+mcp_servers:
+  kindra-followups:
+    command: C:\Program Files\nodejs\node.exe
+    args:
+    - <path to kindra-app>\scripts\mcp\kindra-followups.mjs
+    env:
+      KINDRA_BASE_URL: http://localhost:3000
+      KINDRA_AGENT_TOKEN: ${KINDRA_AGENT_TOKEN}
+    timeout: 30
+    connect_timeout: 30
+    trust: untrusted
+    tools:
+      include:
+      - list_due_items
+      - update_item_status
+      resources: false
+      prompts: false
+    sampling:
+      enabled: false
+agent:
+  max_turns: 3
+fallback_providers:
+- provider: anthropic
+  model: claude-sonnet-5-5
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
