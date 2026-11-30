@@ -2,15 +2,15 @@
 
 | Field | Value |
 |---|---|
-| Current stage | Next-phase build: "Act faster" (urgent alerts + reminders) on local PostgreSQL, built 2026-11-25 at the user's request before the pitch |
+| Current stage | Built and hosted; preparing the pitch demo on the live site (2026-11-30). Next-phase "Act faster" build from 2026-11-25 plus Gmail, Sheets, Drive, Telegram and Entra sign-in |
 | Pitch status | Deck drafted (5 slides): https://claude.ai/artifact/CvT2cmt4zpK7sg3RbFPeJK. Not yet delivered |
-| Demo | Existing app with live OpenAI (`OPENAI_API_KEY` set in `.env`; with a key set, sample transcripts also go to OpenAI). Not rehearsed |
+| Demo | On the live site (user's decision, 2026-11-30): https://kindra-app-rho.vercel.app, steps in DEMO_GUIDE.md "Live site". Live OpenAI (`OPENAI_API_KEY` set on Vercel). Not rehearsed |
 | Client feedback | None from advisers yet. Presenter's own ballot: B, C, A, E, D (see SOURCE_NOTES.md). Adviser ranking to be collected at the pitch |
 | Repository target | `github.com/apc-jamesi/kindra-app` (personal account, not the `apcdevs-repo` org; move not decided) |
 | Open PRs (2026-11-30) | Stacked: #2 Gmail alerts → `main`; #1 MCP servers → #2; #3 Sheets tracker + Drive save → #1. Merge order #2, #1, #3. Separate: #4 remove bundled fde-intake skill → `main`. None merged |
 | Checked commit | `d1dcc6b` on `feature/sheets-action-tracker` (records reviewed 2026-11-30; checks not rerun on it) |
 | Hosting | Live 2026-11-30: https://kindra-app-rho.vercel.app (Vercel project `kindra-app`, team "apc-jamesi's projects", Neon free database `neondb`). Production deployment `dpl_7JAQKmNDfbis269ccRT4s3EmVsBZ` from `feature/sheets-action-tracker` @ `1e0f9d1`. Build passed; schema applied on Neon; `/` redirects to `/signin` (200); Entra provider served. Sign-in not yet verified: redirect URI pending in Entra. Vercel production branch is `main` |
-| Validation evidence | 2026-11-25, in a Linux cloud copy with Node 22 and PostgreSQL 16: `tsc --noEmit` passed, `eslint` passed, `next build` passed. API checks covered raise, deny for another adviser (403), deny for an adviser acknowledging (403), withhold without a reason (400), approve, approve twice (409), and escalation once under 6 concurrent calls. Browser flow checked for adviser, counselor and guidance head, with no console errors. Existing report save, case update, item status and contact change were rechecked on PostgreSQL, and local-file mode was rechecked. Not yet run on the user's Windows laptop. The OpenAI key was not tested |
+| Validation evidence | 2026-11-25, in a Linux cloud copy with Node 22 and PostgreSQL 16: `tsc --noEmit` passed, `eslint` passed, `next build` passed. API checks covered raise, deny for another adviser (403), deny for an adviser acknowledging (403), withhold without a reason (400), approve, approve twice (409), and escalation once under 6 concurrent calls. Browser flow checked for adviser, counselor and guidance head, with no console errors. Existing report save, case update, item status and contact change were rechecked on PostgreSQL, and local-file mode was rechecked. The OpenAI key was not tested. 2026-11-30 on the user's Windows laptop (Node 26), branch `feature/telegram-case-link`: `tsc --noEmit` passed, `eslint .` passed, `next build` passed. API and browser checks not rerun |
 | Engineering standard used | Project-root `FDE_TECH_STACK.md` (copy of the v1 package snapshot) |
 
 ## Done
@@ -28,7 +28,7 @@
 
 - Ranking used: the presenter's ballot (B Act faster first). Advisers' own ranking is still to be collected.
 - Added: local PostgreSQL store (`DATABASE_URL`, `npm run db:setup`), urgent alerts with counselor approval for family contact, escalation to the guidance head, a simulated SMS outbox, and a Reminders page. See DEMO_GUIDE.md and docs/adr/0001–0003.
-- Simulated: SMS and calls. Demo: sign-in switcher.
+- Simulated: SMS and calls. Demo: sign-in switcher (later replaced by Microsoft Entra sign-in; roles from `KINDRA_USER_EMAILS`).
 
 ## Integrations added after 2026-11-25 (on branches, see PRs)
 
@@ -42,15 +42,26 @@
 | Integration | Status | Evidence |
 |---|---|---|
 | Gmail alerts | Verified locally and hosted | First send on 2026-11-26 failed (Gmail API disabled in the Cloud project), then fixed. Hosted, 2026-11-30: read back with the Gmail connector (signed in as the test inbox): ESCALATION `U-0001` at 13:34:57 UTC and URGENT `U-73CAA35E` at 13:39:23 UTC, both linking to `https://kindra-app-rho.vercel.app/alerts#…`, no student name or concern in the body |
-| Sheets tracker | Written, not read back | Audit log: 2 `Google Sheet updated` (3 items each) on 2026-11-26 to spreadsheet `1VwrTpgg…`. The claude.ai Sheets connector is a different Google account and got "permission denied", so the contents are unconfirmed. Not yet triggered on the hosted site |
-| Drive report save | Never run | No `saved to Google Drive` or `Google Drive save failed` entry in the local audit log |
+| Sheets tracker | Verified hosted (by the presenter) | Local: 2 `Google Sheet updated` (3 items each) on 2026-11-26. Hosted: **Update Google Sheet** pressed 13:58 UTC on 2026-11-30; the user reports the panel showed the sheet links and the sheet opened. The claude.ai Sheets connector is a different Google account, so it was not read back from here. The user also edited values in the sheet: those edits are overwritten on the next update (one-way by design) |
+| Drive report save | Pressed on hosted, not read back | The user reports pressing **Save to Google Drive** on C-101 on 2026-11-30. The resulting Doc and the audit entry have not been seen |
+| Telegram notification | Message format verified; hosted button pending | New message (section, reference, link): sample sent 2026-11-30 to the test chat, and the user confirmed it arrived and the link opened the case. The deployed button with the new text has not been pressed yet |
 | Entra sign-in (hosted) | Working | Vercel logs 2026-11-30 13:34–13:39 UTC: one callback failed with `InvalidCheck: pkceCodeVerifier` (sign-in started and finished on different hosts), then signed-in requests to `/reminders` and `/api/draft` |
 
 ## Resume log
 
 - 2026-11-30 `resume`: records refreshed. User asked to host on Vercel. Decided: personal course project, so hosted on the user's own Vercel team (not an IT handoff); public repo confirmed; Neon free tier; all app keys move except `GITHUB_PERSONAL_ACCESS_TOKEN` (tool-only) and the localhost `DATABASE_URL`. Pushed `1e0f9d1` (`vercel-build` applies the schema when `DATABASE_URL` is set). `create_git_project` failed: the Vercel GitHub app is not installed on the account. Waiting on the user: install it, add Neon, import env keys. Then done by the user; project created, `KINDRA_APP_URL` and `AUTH_URL` set for production, deployed and smoke-checked (see Hosting). Next: user adds the Entra redirect URI, then sign in and check demo data seeds on Neon.
 - 2026-11-30 `resume` (2): Entra redirect added by the user; hosted sign-in works. Checked Google integrations (table above): Gmail verified locally, Sheets written but unconfirmed, Drive save never run, none yet exercised on the hosted site.
+- 2026-11-30 `resume` (3): records match GitHub (PRs #1–#4 open, none merged; branch clean at `79384f5`, in sync with origin). Hosted env (names only): `SHEETS_TRACKER`, `GOOGLE_DRIVE_FOLDER_ID` and `GOOGLE_OAUTH_*` set for production. Hosted runtime logs, last 30 min: no `/api/sheets` or `/api/cases/*/drive` calls. The `postgres` MCP server reads the local database, not Neon, so hosted results are read from the app's audit trail or the destination itself. Waiting on the user to trigger both on the hosted site.
+
+- 2026-11-30 `feature` (Telegram link): the user asked, in their words, "maybe there needs to be a link here and more info so its easier to follow for me when i receive a tg message", about the old text "A new advisory report was saved. Open the advisory app to review it." Built on `feature/telegram-case-link` (from `79384f5`): the message now carries the section, the case reference and a link to `/cases/<id>`, plus a privacy line, with Telegram's link preview turned off. Same content rule as the alert emails. It still keeps out what the PDF bans (student names, case details, guardian contacts), but it is no longer a fully generic message, because the section is named. Not yet confirmed with the client. Checks: `tsc --noEmit` passed; `eslint` on the changed files passed. The message builder (`lib/telegram.ts`) was run directly with C-101 / 11-STEM A, the privacy check found no student name, alias or phone, and a sample went to the test chat (Telegram `ok`, message 5, private chat, stored text identical, link recognised). The app's own route was not run: local sign-in needs Entra in a browser. Not committed or deployed.
+- 2026-11-30 `resume` (4): hosted runtime logs 13:38–14:08 UTC show `POST /api/sheets` at 13:58:46 (no application error logged, only the `pg` sslmode deprecation warning; the result is in the Neon audit log, which is not readable from here) and `/cases/C-101` opened at 13:59 and 14:07, but no `/api/cases/C-101/drive` and no `/api/notify` call. Sheets: triggered on hosted, outcome unread. Drive and Telegram: not yet pressed on hosted. **Correction:** the user did press Save to Google Drive. Vercel runtime logs only list requests that write output, so a missing path there is not evidence that a call was not made.
+- 2026-11-30 decisions (user): Telegram sample and link work; Sheets links shown and sheet opened; Save to Google Drive pressed. Demo on the live site. Merge all of the user's open work. For the guidance-office questions, the user asked Claude to decide: keep the urgent-concern list, the "counselor approves family contact" rule and the Telegram content (section, reference, link) as built, and present them as proposals pending the guidance office's sign-off. No code change. DEMO_GUIDE.md now has a "Live site" section (exact address, role switching by signing out, reset, one-way sheet, OpenAI fallback).
+- Merge plan (top-down, so `main` gets one production deploy of the complete app): #5 Telegram → `feature/sheets-action-tracker`; #3 → `feature/mcp-servers`; #1 → `feature/gmail-alert-emails`; #2 → `main`; then #4 → `main`. All merge commits. The stack is linear (`main` ⊂ gmail ⊂ mcp ⊂ sheets ⊂ telegram), and #4 touches only `.claude/skills/`, which no other branch changes. The schema uses `if not exists` throughout, and `vercel-build` never resets data.
 
 ## Next action
 
-On the demo laptop: install PostgreSQL, add `DATABASE_URL`, run `npm.cmd run db:setup` and `npm.cmd run dev`, then rehearse DEMO_GUIDE.md twice. Ask the guidance office to confirm the urgent-concern list and the family-contact rule.
+1. Merge the PRs (plan above) and confirm the production deploy from `main` is live.
+2. On the live site: press **Send Telegram notification** once and confirm the new message; check that the Drive Doc for C-101 exists (Drive folder or the case's audit trail).
+3. Rehearse DEMO_GUIDE.md "Live site" twice, with one Microsoft account per role shown; then reset the live data before the pitch.
+4. Print the ranking ballot (clear the presenter's answers first).
+5. After the pitch: record adviser feedback and ranking; ask the guidance office to confirm the proposed rules.
