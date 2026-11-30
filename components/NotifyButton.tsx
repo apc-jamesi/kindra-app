@@ -27,7 +27,7 @@ export default function NotifyButton({ caseId }: { caseId: string }) {
         {state === "sending" ? "Sending…" : state === "sent" ? "Telegram notification sent ✓" : "Send Telegram notification"}
       </button>
       <p className="text-xs text-charcoal">
-        Sends only: “A new advisory report was saved. Open the advisory app to review it.” No names or case details.
+        Sends only the section, the reference {caseId} and a link to this case. No student names or case details.
       </p>
       {state === "error" && <p className="text-sm text-late-text">{error}</p>}
     </div>

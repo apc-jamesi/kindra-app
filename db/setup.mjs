@@ -23,6 +23,10 @@ function readEnv(name) {
 }
 
 const url = readEnv("DATABASE_URL");
+if (!url && process.argv.includes("--if-configured")) {
+  console.log("DATABASE_URL is not set; skipping database setup.");
+  process.exit(0);
+}
 if (!url) {
   console.error("DATABASE_URL is not set. Add it to .env.local, for example:\n  DATABASE_URL=postgres://postgres:YOUR_PASSWORD@localhost:5432/kindra");
   process.exit(1);
@@ -37,16 +41,22 @@ if (!/^[A-Za-z0-9_-]+$/.test(dbName)) {
 
 try {
   // 1) Create the database if it does not exist (connect to the default "postgres" database for this).
-  const admin = new URL(url);
-  admin.pathname = "/postgres";
-  const a = new pg.Client({ connectionString: admin.toString() });
-  await a.connect();
-  const exists = await a.query("select 1 from pg_database where datname = $1", [dbName]);
-  if (!exists.rowCount) {
-    await a.query(`create database "${dbName}"`);
-    console.log(`Created database ${dbName}`);
+  //    Hosted databases (Neon, Supabase) already exist and may refuse this connection; then skip to step 2.
+  try {
+    const admin = new URL(url);
+    admin.pathname = "/postgres";
+    const a = new pg.Client({ connectionString: admin.toString() });
+    await a.connect();
+    const exists = await a.query("select 1 from pg_database where datname = $1", [dbName]);
+    if (!exists.rowCount) {
+      await a.query(`create database "${dbName}"`);
+      console.log(`Created database ${dbName}`);
+    }
+    await a.end();
+  } catch (err) {
+    if (/ECONNREFUSED/.test(err.message)) throw err;
+    console.log(`Skipped the create-database check (${err.message}); using "${dbName}" as it is.`);
   }
-  await a.end();
 
   // 2) Apply the schema.
   const db = new pg.Client({ connectionString: url });
