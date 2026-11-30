@@ -7,15 +7,15 @@
 | Demo | On the live site (user's decision, 2026-11-30): https://kindra-app-rho.vercel.app, steps in DEMO_GUIDE.md "Live site". Live OpenAI (`OPENAI_API_KEY` set on Vercel). Not rehearsed |
 | Client feedback | None from advisers yet. Presenter's own ballot: B, C, A, E, D (see SOURCE_NOTES.md). Adviser ranking to be collected at the pitch |
 | Repository target | `github.com/apc-jamesi/kindra-app` (personal account, not the `apcdevs-repo` org; move not decided) |
-| Open PRs (2026-11-30) | Stacked: #2 Gmail alerts → `main`; #1 MCP servers → #2; #3 Sheets tracker + Drive save → #1. Merge order #2, #1, #3. Separate: #4 remove bundled fde-intake skill → `main`. None merged |
-| Checked commit | `d1dcc6b` on `feature/sheets-action-tracker` (records reviewed 2026-11-30; checks not rerun on it) |
-| Hosting | Live 2026-11-30: https://kindra-app-rho.vercel.app (Vercel project `kindra-app`, team "apc-jamesi's projects", Neon free database `neondb`). Production deployment `dpl_7JAQKmNDfbis269ccRT4s3EmVsBZ` from `feature/sheets-action-tracker` @ `1e0f9d1`. Build passed; schema applied on Neon; `/` redirects to `/signin` (200); Entra provider served. Sign-in not yet verified: redirect URI pending in Entra. Vercel production branch is `main` |
+| Pull requests | All merged 2026-11-30: #5 Telegram link, #3 Sheets + Drive, #1 MCP servers, #2 Gmail (into `main` as `4785a84`), #4 remove bundled skill (`main` = `96a0a76`). None open |
+| Checked commit | `500b9fc` (tree identical to `main` before #4): `tsc`, `eslint .` and `next build` passed on Windows; Vercel preview build passed |
+| Hosting | Live 2026-11-30: https://kindra-app-rho.vercel.app (Vercel project `kindra-app`, team "apc-jamesi's projects", Neon free database `neondb`). Production now deploys from `main` automatically: `dpl_Gc55ajbMyGQmsXERAgwwBLTzq8dT` @ `96a0a76`, READY, aliased to kindra-app-rho; `/` → `/signin` (307), `/signin` 200, provider `microsoft-entra-id`. Earlier: `dpl_7JAQKmNDfbis269ccRT4s3EmVsBZ` from `feature/sheets-action-tracker` @ `1e0f9d1`. Build passed; schema applied on Neon; `/` redirects to `/signin` (200); Entra provider served. Sign-in verified on the live site (see the integration table). Vercel production branch is `main` |
 | Validation evidence | 2026-11-25, in a Linux cloud copy with Node 22 and PostgreSQL 16: `tsc --noEmit` passed, `eslint` passed, `next build` passed. API checks covered raise, deny for another adviser (403), deny for an adviser acknowledging (403), withhold without a reason (400), approve, approve twice (409), and escalation once under 6 concurrent calls. Browser flow checked for adviser, counselor and guidance head, with no console errors. Existing report save, case update, item status and contact change were rechecked on PostgreSQL, and local-file mode was rechecked. The OpenAI key was not tested. 2026-11-30 on the user's Windows laptop (Node 26), branch `feature/telegram-case-link`: `tsc --noEmit` passed, `eslint .` passed, `next build` passed. API and browser checks not rerun |
 | Engineering standard used | Project-root `FDE_TECH_STACK.md` (copy of the v1 package snapshot) |
 
 ## Done
 
-- FDE Intake v1 skill installed at `.claude/skills/fde-intake/` (installer checksums verified).
+- FDE Intake v1 skill installed at `.claude/skills/fde-intake/` (installer checksums verified). Removed from the repo by #4 on 2026-11-30; the skill is now installed per user.
 - `FDE_TECH_STACK.md` copied to the project root.
 - Five-slide deck built from DECK_OUTLINE.md.
 
@@ -60,7 +60,7 @@
 
 ## Next action
 
-1. Merge the PRs (plan above) and confirm the production deploy from `main` is live.
+1. ~~Merge the PRs and confirm the production deploy from `main`~~ Done 2026-11-30: merged top-down as planned (each merge used the expected head SHA; the Gmail branch was diffed against the tested `500b9fc` before #2 went to `main`: identical). Two production deploys from `main` (`4785a84`, then `96a0a76`), both READY. The Drive Doc was not visible to the claude.ai Drive connector (different Google account).
 2. On the live site: press **Send Telegram notification** once and confirm the new message; check that the Drive Doc for C-101 exists (Drive folder or the case's audit trail).
 3. Rehearse DEMO_GUIDE.md "Live site" twice, with one Microsoft account per role shown; then reset the live data before the pitch.
 4. Print the ranking ballot (clear the presenter's answers first).
