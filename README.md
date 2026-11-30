@@ -5,6 +5,9 @@ report. The adviser reviews and approves it, then tracks every action item to co
 concerns go straight to the guidance counselor (**Act faster**), and due and overdue action items show
 up as reminders. Fictional sample data only.
 
+**See every feature:** [FEATURE_DEMO.md](FEATURE_DEMO.md) is a step-by-step tour of the live site,
+https://kindra-app-rho.vercel.app. The three-minute pitch demo is in [DEMO_GUIDE.md](DEMO_GUIDE.md).
+
 This app merges three sources:
 - the session-1 plan: redaction, student mentions, verified guardian contact and Telegram
 - the `kindra-prototype` mockups: formal case report, citations, items to check, action-item status, student index and record, audit log
@@ -53,6 +56,9 @@ Copy `.env.example` to `.env.local` and add keys to switch each part to the real
 | Google Sheets (action items) | `SHEETS_TRACKER=on`, `GOOGLE_OAUTH_*`, optional `GOOGLE_DRIVE_FOLDER_ID` | One spreadsheet per section, rewritten from Kindra (one-way) when a status changes or a report is approved, or with **Update Google Sheet** on Reminders. Overdue rows are red. Restricted records are never copied. Needs the Google Sheets API and Google Drive API enabled. Sharing each sheet with its adviser is done by hand in Drive. |
 
 ## Demo script
+
+A short version. The full tour, with every feature and what to point out, is [FEATURE_DEMO.md](FEATURE_DEMO.md).
+"Switch to" means sign out and sign in with the Microsoft account listed for that role in `KINDRA_USER_EMAILS`.
 
 1. **Ms. Ana Reyes (Adviser A)** sees only 11-STEM A on the dashboard, along with the 24-hour on-time rate, pending reports, overdue items and items with no owner.
 2. Go to **New report → Sample transcripts → Taglish notes: Jana and Miguel → Generate draft**.
@@ -105,7 +111,7 @@ Copy `.env.example` to `.env.local` and add keys to switch each part to the real
 - Names not on the roster still reach the AI.
 - Audio is transcribed before redaction.
 - The text of notes and transcripts is stored with each case so citations stay traceable, which needs a retention rule.
-- Sign-in is a demo switcher, not real authentication.
+- Sign-in uses Microsoft Entra, but roles are assigned in an environment variable (`KINDRA_USER_EMAILS`), so changing them needs a redeploy.
 - SMS and calls are simulated (Outbox). Choosing a provider needs a decision on cost, sender name and consent.
 - The urgent-concern list and the "counselor approves family contact" rule need the guidance office's sign-off.
 

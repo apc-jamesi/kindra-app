@@ -44,7 +44,7 @@
 | Gmail alerts | Verified locally and hosted | First send on 2026-11-26 failed (Gmail API disabled in the Cloud project), then fixed. Hosted, 2026-11-30: read back with the Gmail connector (signed in as the test inbox): ESCALATION `U-0001` at 13:34:57 UTC and URGENT `U-73CAA35E` at 13:39:23 UTC, both linking to `https://kindra-app-rho.vercel.app/alerts#…`, no student name or concern in the body |
 | Sheets tracker | Verified hosted (by the presenter) | Local: 2 `Google Sheet updated` (3 items each) on 2026-11-26. Hosted: **Update Google Sheet** pressed 13:58 UTC on 2026-11-30; the user reports the panel showed the sheet links and the sheet opened. The claude.ai Sheets connector is a different Google account, so it was not read back from here. The user also edited values in the sheet: those edits are overwritten on the next update (one-way by design) |
 | Drive report save | Pressed on hosted, not read back | The user reports pressing **Save to Google Drive** on C-101 on 2026-11-30. The resulting Doc and the audit entry have not been seen |
-| Telegram notification | Message format verified; hosted button pending | New message (section, reference, link): sample sent 2026-11-30 to the test chat, and the user confirmed it arrived and the link opened the case. The deployed button with the new text has not been pressed yet |
+| Telegram notification | Verified hosted (by the presenter) | New message (section, reference, link): sample sent 2026-11-30 to the test chat, and the user confirmed it arrived and the link opened the case. After the deploy from `main`, the user pressed **Send Telegram notification** on the live site and reported that it works |
 | Entra sign-in (hosted) | Working | Vercel logs 2026-11-30 13:34–13:39 UTC: one callback failed with `InvalidCheck: pkceCodeVerifier` (sign-in started and finished on different hosts), then signed-in requests to `/reminders` and `/api/draft` |
 
 ## Resume log
@@ -61,7 +61,8 @@
 ## Next action
 
 1. ~~Merge the PRs and confirm the production deploy from `main`~~ Done 2026-11-30: merged top-down as planned (each merge used the expected head SHA; the Gmail branch was diffed against the tested `500b9fc` before #2 went to `main`: identical). Two production deploys from `main` (`4785a84`, then `96a0a76`), both READY. The Drive Doc was not visible to the claude.ai Drive connector (different Google account).
-2. On the live site: press **Send Telegram notification** once and confirm the new message; check that the Drive Doc for C-101 exists (Drive folder or the case's audit trail).
-3. Rehearse DEMO_GUIDE.md "Live site" twice, with one Microsoft account per role shown; then reset the live data before the pitch.
+2. ~~Press **Send Telegram notification** on the live site~~ Done (user: "telegram works"). Still open: check that the Drive Doc for C-101 exists (Drive folder or the case's audit trail).
+3. Rehearse DEMO_GUIDE.md "Live site" twice, with one Microsoft account per role shown; then reset the live data before the pitch. Roles (2026-11-30): the user supplied six real APC test accounts. `KINDRA_USER_EMAILS` on Vercel (production and preview) now maps one account each to `adviser-a`, `adviser-b`, `adviser-c` and `counselor`, and two to `guidance-head`. The presenter holds `adviser-a` and `counselor`, so the alert flow can be shown alone. The addresses are kept only in Vercel, never in this public repo. This replaced the previous list, and it applies from the next deploy.
+3a. FEATURE_DEMO.md (added 2026-11-30 at the user's request: "create a comprehensive read me demo that shows all the features of this project"): a 12-part tour of the live site, about 35 minutes, linked from README and DEMO_GUIDE. Written from the code; not yet run end to end as written.
 4. Print the ranking ballot (clear the presenter's answers first).
 5. After the pitch: record adviser feedback and ranking; ask the guidance office to confirm the proposed rules.
