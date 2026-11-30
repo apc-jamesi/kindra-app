@@ -1,5 +1,7 @@
 # Kindra demo guide
 
+The three-minute pitch demo. For a tour of every feature, see [FEATURE_DEMO.md](FEATURE_DEMO.md).
+
 ## Live site (used for the pitch)
 
 Open **https://kindra-app-rho.vercel.app**, typed exactly like this. Starting sign-in on a different Vercel address and
