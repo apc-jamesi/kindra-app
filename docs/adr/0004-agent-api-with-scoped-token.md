@@ -1,0 +1,20 @@
+# ADR 0004: A scoped agent API for the Hermes follow-up agent
+
+- Status: Accepted for the prototype (2026-11-30). Plan: `fde-discovery/kindra/PLAN.md`
+- Context: An adviser wants to check and close their follow-ups from Telegram through a Hermes agent (the Session 3 lab pattern applied to Kindra). Every Kindra page and API route requires a Microsoft Entra browser sign-in, which an agent cannot complete. The agent must not get the database URL, Kindra's `.env`, or any route that returns student records, and it must never see student names, because its model provider, its local session history and Telegram are all outside Kindra.
+- Decision:
+  - A separate, versioned API: `GET /api/agent/v1/followups` and `PATCH /api/agent/v1/followups/{id}` (`docs/openapi/agent-v1.yaml`). The middleware skips `/api/agent/`, as it already skips `/api/alerts/escalate` for `CRON_SECRET`. Each route checks its own token.
+  - Access is `Authorization: Bearer <KINDRA_AGENT_TOKEN>` (32+ characters, constant-time compare). The token acts as exactly one adviser, `KINDRA_AGENT_USER`, with that adviser's normal access rules. Counselor and guidance-head accounts are refused, because they can open every student. Not configured = 503.
+  - The rules are shared, not copied: `lib/actionItems.ts` `setItemStatus` is used by both the browser route and the agent route (own advisees only, 403 otherwise, audit entry, sheet sync).
+  - The agent may set only `Done` or `In progress` (plan decision D5). It cannot create, delete or re-date items, and it cannot reach alerts, cases, students or contacts (ADR 0003 stays: AI never raises or sends an alert).
+  - Responses are purpose-built and redacted in Kindra: item ID, case reference, section, action and owner text with student names, aliases, surnames, student IDs, guardian names and phone numbers replaced (`[student]`, `[guardian]`, `[student ID]`, `[phone]`), due date, status, bucket and a link. No `studentId` and no `updatedBy`.
+  - Agent writes are audited with the actor `Hermes agent for <adviser name>`.
+- Alternatives considered:
+  - Give the agent the Postgres MCP server: rejected. It bypasses the access rules and returns raw student data.
+  - Have the agent sign in through Entra (device code or a service principal): the right long-term shape for several advisers, but a larger change. A token tied to one adviser is enough for a one-adviser demo.
+  - Redact in the agent's instructions instead of the server: rejected. A prompt is not a privacy control.
+- Consequences:
+  - One token is one adviser. Several advisers would need one token each or a real identity mapping (Entra) first.
+  - Anyone holding the token can do what the adviser could do to their own open follow-ups' status, and nothing else. Revoke by changing `KINDRA_AGENT_TOKEN`.
+  - Redaction covers roster names and phone patterns. A name that is not on the roster (for example a teacher's) can still pass through. The DPO review items in the README still apply. No compliance claim.
+  - Status changes from the agent trigger the same Google Sheet sync as the website. Automated tests must run against `npm run dev:test` (Sheets and Gmail off), because local and live share the section sheets.

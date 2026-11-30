@@ -1,0 +1,116 @@
+openapi: 3.1.0
+info:
+  title: Kindra agent API
+  version: 1.0.0
+  description: >
+    Follow-ups for the Hermes agent (docs/adr/0004). One bearer token acts as one Kindra adviser.
+    Responses never contain student names, aliases, student IDs, guardian names or phone numbers.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+security:
+  - agentToken: []
+paths:
+  /api/agent/v1/followups:
+    get:
+      summary: List the adviser's open follow-ups (read-only)
+      operationId: listFollowUps
+      parameters:
+        - name: bucket
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [due, overdue, today, week, all_open]
+            default: due
+          description: "due = overdue + today. Buckets use Manila dates, as on the Reminders page."
+      responses:
+        "200":
+          description: Follow-ups, oldest due date first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bucket, count, items]
+                properties:
+                  bucket: { type: string }
+                  count: { type: integer }
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/FollowUp" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /api/agent/v1/followups/{id}:
+    patch:
+      summary: Set one follow-up's status (Done or In progress)
+      operationId: setFollowUpStatus
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^A-\\d{1,10}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [Done, In progress] }
+      responses:
+        "200":
+          description: Saved. `changed` is false when the item already had that status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, id, status, changed]
+                properties:
+                  ok: { type: boolean, const: true }
+                  id: { type: string }
+                  status: { type: string }
+                  changed: { type: boolean }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: The item belongs to a student the adviser does not advise
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    agentToken:
+      type: http
+      scheme: bearer
+      description: KINDRA_AGENT_TOKEN
+  schemas:
+    FollowUp:
+      type: object
+      required: [id, caseId, section, action, owner, dueDate, status, bucket, link]
+      properties:
+        id: { type: string, example: A-1013 }
+        caseId: { type: string, example: C-101 }
+        section: { type: string, example: 11-STEM A }
+        action:
+          type: string
+          description: Redacted. Identifiers are replaced with [student], [guardian], [student ID] or [phone].
+        owner: { type: string, description: Redacted like action }
+        dueDate: { type: [string, "null"], format: date }
+        status: { type: string, enum: [Open, In progress, Blocked] }
+        bucket: { type: string, enum: [overdue, today, week, later, no_date] }
+        link: { type: string, format: uri, description: Case page in Kindra (sign-in required) }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
