@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { config } from "@/lib/config";
+import { appUrl } from "@/lib/gmail";
 import { fail, parseBody } from "@/lib/http";
 import { accessibleStudent } from "@/lib/session";
 import { getStore } from "@/lib/store";
+import { reportNotificationText } from "@/lib/telegram";
 
-/** Generic text only: no student names, case details, transcripts or contact info ever go to Telegram. */
-const MESSAGE = "A new advisory report was saved. Open the advisory app to review it.";
-
+/** Section, case reference and link only: no student names, case details, transcripts or contact info go to Telegram. */
 export async function POST(req: Request) {
   const { data, error } = await parseBody(req, z.object({ caseId: z.string().min(1) }));
   if (error) return error;
@@ -28,7 +28,12 @@ export async function POST(req: Request) {
     const res = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: process.env.TELEGRAM_CHAT_ID, text: MESSAGE }),
+      body: JSON.stringify({
+        chat_id: process.env.TELEGRAM_CHAT_ID,
+        text: reportNotificationText({ caseId: record.id, section: student.section, appUrl: appUrl() }),
+        // No preview card: the link only leads to the sign-in page for anyone not signed in.
+        link_preview_options: { is_disabled: true },
+      }),
       signal: AbortSignal.timeout(10000),
     });
     const body = (await res.json().catch(() => ({}))) as { ok?: boolean; description?: string };
@@ -36,7 +41,7 @@ export async function POST(req: Request) {
       await log(`Telegram delivery failed: ${body.description ?? res.statusText}`);
       return fail(`Telegram delivery failed: ${body.description ?? res.statusText}. The report is still saved.`, 502);
     }
-    await log("Generic Telegram notification sent");
+    await log("Telegram notification sent (section, reference and link only)");
     return NextResponse.json({ sent: true });
   } catch {
     await log("Telegram unreachable");
