@@ -6,8 +6,10 @@
 | Pitch status | Deck drafted (5 slides): https://claude.ai/artifact/CvT2cmt4zpK7sg3RbFPeJK. Not yet delivered |
 | Demo | Existing app with live OpenAI (`OPENAI_API_KEY` set in `.env`; with a key set, sample transcripts also go to OpenAI). Not rehearsed |
 | Client feedback | None from advisers yet. Presenter's own ballot: B, C, A, E, D (see SOURCE_NOTES.md). Adviser ranking to be collected at the pitch |
-| Repository target | Not set (GitHub org preference: `apcdevs-repo`; repository not confirmed) |
-| Checked commit | None. The project folder is not a git repository |
+| Repository target | `github.com/apc-jamesi/kindra-app` (personal account, not the `apcdevs-repo` org; move not decided) |
+| Open PRs (2026-11-30) | Stacked: #2 Gmail alerts → `main`; #1 MCP servers → #2; #3 Sheets tracker + Drive save → #1. Merge order #2, #1, #3. Separate: #4 remove bundled fde-intake skill → `main`. None merged |
+| Checked commit | `d1dcc6b` on `feature/sheets-action-tracker` (records reviewed 2026-11-30; checks not rerun on it) |
+| Hosting | Not hosted. 2026-11-30: the Vercel team "apc-jamesi's projects" has no projects |
 | Validation evidence | 2026-11-25, in a Linux cloud copy with Node 22 and PostgreSQL 16: `tsc --noEmit` passed, `eslint` passed, `next build` passed. API checks covered raise, deny for another adviser (403), deny for an adviser acknowledging (403), withhold without a reason (400), approve, approve twice (409), and escalation once under 6 concurrent calls. Browser flow checked for adviser, counselor and guidance head, with no console errors. Existing report save, case update, item status and contact change were rechecked on PostgreSQL, and local-file mode was rechecked. Not yet run on the user's Windows laptop. The OpenAI key was not tested |
 | Engineering standard used | Project-root `FDE_TECH_STACK.md` (copy of the v1 package snapshot) |
 
@@ -27,6 +29,17 @@
 - Ranking used: the presenter's ballot (B Act faster first). Advisers' own ranking is still to be collected.
 - Added: local PostgreSQL store (`DATABASE_URL`, `npm run db:setup`), urgent alerts with counselor approval for family contact, escalation to the guidance head, a simulated SMS outbox, and a Reminders page. See DEMO_GUIDE.md and docs/adr/0001–0003.
 - Simulated: SMS and calls. Demo: sign-in switcher.
+
+## Integrations added after 2026-11-25 (on branches, see PRs)
+
+- Gmail emails for urgent alerts and escalations (live test to test inboxes recorded in `.env` notes, 2026-11-26).
+- MCP servers for GitHub, Postgres, Telegram and Vercel (`.mcp.json`).
+- Google Sheet per section for action items; save an approved case report to Google Drive.
+- Entra sign-in keys are set locally. End-to-end verification of Sheets and Drive is not recorded here.
+
+## Resume log
+
+- 2026-11-30 `resume`: records refreshed. User asked to host on Vercel; decisions on preview vs production, hosted database and secrets pending.
 
 ## Next action
 
