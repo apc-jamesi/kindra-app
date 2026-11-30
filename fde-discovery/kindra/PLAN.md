@@ -147,20 +147,28 @@ Single agent, as in your Session 3 write-up: one job, two tools, one adviser. A 
 | Kindra agent API | `KINDRA_AGENT_TOKEN` (random, 32+ bytes), `KINDRA_AGENT_USER` (D1) | Generated locally | Kindra `.env` locally, Vercel env for slice 6. Never committed, never pasted into chat. |
 | MCP server | `KINDRA_BASE_URL`, same token | Config | Lives in Hermes's `.env`, referenced from `config.yaml` as `${KINDRA_AGENT_TOKEN}`. |
 | Hermes primary model | Anthropic sign-in (already present in Hermes) | You | Already stored by Hermes; not touched. |
-| Hermes fallback model | A second provider (D2). Hermes's `.env` already has `OPENCODE_ZEN_API_KEY` set | You | Stays in Hermes's `.env`. |
+| Hermes fallback model | A second Anthropic model on the same Anthropic sign-in (D2) | You | Nothing new to store. |
 | Telegram | New bot token, your numeric Telegram user ID | You (BotFather) | Hermes's `.env` only. Separate from Kindra's `TELEGRAM_*` keys. |
 
 ## 5. Decisions needed
 
 | # | Question | Options | Recommendation | Owner | Blocks |
 |---|---|---|---|---|---|
-| D1 | Which Kindra adviser does the agent act for? | `adviser-a` (11-STEM A), another adviser | `adviser-a`: you already hold that role in the demo, and the seed has follow-ups due around now | You | Slice 1 (default assumed) |
-| D2 | Fallback model | A second Anthropic model; a different provider (for example OpenCode Zen, key already set) | A different provider, so an Anthropic outage is covered, like the lab's claude → xai | You | Slice 3 |
-| D3 | New Telegram bot or reuse Kindra's bot? | New; reuse | New bot: separate credential, and Kindra's bot only sends notifications | You | Slice 5 |
-| D4 | Who confirms a write? | Hermes approval prompt (`trust: untrusted`); the agent repeats the item and asks "yes?" in chat; no confirmation (Kindra's rules only) | Hermes approval if it works over Telegram (verify in slice 3); otherwise in-chat confirmation | You | Slice 3 |
-| D5 | Which statuses can the agent set? | `Done` only; `Done` and `In progress`; all four | `Done` and `In progress` | You (later: advisers) | Slice 1 (default assumed) |
+| D1 | Which Kindra adviser does the agent act for? | `adviser-a` (11-STEM A), another adviser | **Decided 2026-11-30: the user ("me") = `adviser-a`**, the adviser role the user holds in the demo. Not `counselor`: that role can open every student, so the agent could change any item | You | Done |
+| D2 | Fallback model | A second Anthropic model; a different provider | **Decided 2026-11-30: Anthropic only for now.** Primary `claude-fable-5-2`, fallback a second Anthropic model (`claude-sonnet-5-5` unless the user picks another). Covers a model-specific failure or overload, not an Anthropic-wide outage or a lost Anthropic sign-in | You | Done |
+| D3 | New Telegram bot or reuse Kindra's bot? | New; reuse | Open: user asked why not reuse. Reuse works because Kindra only sends; trade-offs are in "D3 notes" below | You | Slice 5 |
+| D4 | Who confirms a write? | Hermes approval prompt (`trust: untrusted`); the agent repeats the item and asks "yes?" in chat; no confirmation (Kindra's rules only) | **Decided 2026-11-30: Hermes approval, answered by the user in Telegram**; in-chat "yes?" if Hermes approvals do not reach Telegram for MCP tools (verify in slice 3/5). The eval profile needs its own approval setting, because `-z` runs deny approvals by default | You | Done (verify) |
+| D5 | Which statuses can the agent set? | `Done` only; `Done` and `In progress`; all four | **Decided 2026-11-30: `Done` and `In progress`** for now | You (later: advisers) | Done |
 | D6 | Local only, or also the live site? | Local; local then live | Local for build and evals; live only for the class demo, after the PR merges | You | Slice 6 only |
 | D7 | Does the course need this in a specific repo, folder or format for Session 3 or a later session? | — | Unknown | You / trainers | Submission only |
+
+### D3 notes: reusing Kindra's bot
+
+Kindra's website only sends through its bot (`sendMessage` in `/api/notify`), so Hermes can read the same bot without breaking notifications. Reuse is workable. The costs:
+
+- Telegram gives a bot's incoming messages to one reader at a time. Once Hermes's gateway reads the bot, the project's `telegram` MCP server's `get_updates` tool (used to check chat IDs and replies) clashes with it and stops being reliable.
+- One token in two places: Vercel (live Kindra) and Hermes's `.env`. A leak from either lets someone send as Kindra's notification bot and read the agent chat. Rotating the token means updating both.
+- Upside: one Telegram chat for the demo. A "new report saved" notification arrives, and you ask "what's due?" in the same chat.
 
 ## 6. Risks and unknowns
 
@@ -195,3 +203,4 @@ Assumes Claude builds and you do the account steps (BotFather, choosing the fall
 ## Change notes
 
 - 2026-11-30: first version.
+- 2026-11-30: user decisions recorded: D1 `adviser-a`, D2 Anthropic-only fallback, D4 approval in Telegram, D5 `Done` and `In progress`. D3 still open.
