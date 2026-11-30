@@ -35,11 +35,21 @@
 - Gmail emails for urgent alerts and escalations (live test to test inboxes recorded in `.env` notes, 2026-11-26).
 - MCP servers for GitHub, Postgres, Telegram and Vercel (`.mcp.json`).
 - Google Sheet per section for action items; save an approved case report to Google Drive.
-- Entra sign-in keys are set locally. End-to-end verification of Sheets and Drive is not recorded here.
+- Entra sign-in keys are set locally.
+
+### Google integration evidence (checked 2026-11-30)
+
+| Integration | Status | Evidence |
+|---|---|---|
+| Gmail alerts | Verified locally | First send on 2026-11-26 failed (Gmail API disabled in the Cloud project), then fixed. Audit log: 3 `email sent`. Read back with the Gmail connector: 5 Kindra emails (URGENT and ESCALATION) delivered to the test inbox. Not yet triggered on the hosted site |
+| Sheets tracker | Written, not read back | Audit log: 2 `Google Sheet updated` (3 items each) on 2026-11-26 to spreadsheet `1VwrTpgg…`. The claude.ai Sheets connector is a different Google account and got "permission denied", so the contents are unconfirmed. Not yet triggered on the hosted site |
+| Drive report save | Never run | No `saved to Google Drive` or `Google Drive save failed` entry in the local audit log |
+| Entra sign-in (hosted) | Working | Vercel logs 2026-11-30 13:34–13:39 UTC: one callback failed with `InvalidCheck: pkceCodeVerifier` (sign-in started and finished on different hosts), then signed-in requests to `/reminders` and `/api/draft` |
 
 ## Resume log
 
 - 2026-11-30 `resume`: records refreshed. User asked to host on Vercel. Decided: personal course project, so hosted on the user's own Vercel team (not an IT handoff); public repo confirmed; Neon free tier; all app keys move except `GITHUB_PERSONAL_ACCESS_TOKEN` (tool-only) and the localhost `DATABASE_URL`. Pushed `1e0f9d1` (`vercel-build` applies the schema when `DATABASE_URL` is set). `create_git_project` failed: the Vercel GitHub app is not installed on the account. Waiting on the user: install it, add Neon, import env keys. Then done by the user; project created, `KINDRA_APP_URL` and `AUTH_URL` set for production, deployed and smoke-checked (see Hosting). Next: user adds the Entra redirect URI, then sign in and check demo data seeds on Neon.
+- 2026-11-30 `resume` (2): Entra redirect added by the user; hosted sign-in works. Checked Google integrations (table above): Gmail verified locally, Sheets written but unconfirmed, Drive save never run, none yet exercised on the hosted site.
 
 ## Next action
 
