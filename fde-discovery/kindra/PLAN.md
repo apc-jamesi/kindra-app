@@ -216,7 +216,7 @@ Assumes Claude builds and you do the account steps (BotFather, choosing the fall
   - Primary model: `claude-opus-5-5` (the user's current default, not `claude-fable-5-2` as first read).
 
   Evidence: `mcp test` connected, 2 tools; "What's due today?" listed A-1011/12/13 by reference, no names; "Mark A-1013 done" denied, A-1013 unchanged, no audit entry; a missing primary model was answered by `claude-sonnet-5-5`. Cost of the four runs as reported by Hermes: about US$0.10. Order change: the user's bot is ready, so slice 5 (Telegram) may run before slice 4; the safety prerequisite (built-in tools off on Telegram) is met.
-- 2026-12-01: **slice 5 done (local).** @KindraHermes_bot runs on the `kindra` profile through the multiplexed gateway. The user ran the checks; the database, audit log and gateway logs confirm them:
+- 2026-12-01: **slice 5 done (local).** The Hermes Telegram bot runs on the `kindra` profile through the multiplexed gateway. The user ran the checks; the database, audit log and gateway logs confirm them:
   - listed the due items;
   - showed an approval card in Telegram before A-1013 → Done;
   - asked which item for "Mark it done".
