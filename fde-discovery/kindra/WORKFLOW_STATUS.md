@@ -9,7 +9,7 @@
 | Repository target | `github.com/apc-jamesi/kindra-app` (personal account, not the `apcdevs-repo` org; move not decided) |
 | Open PRs (2026-11-30) | Stacked: #2 Gmail alerts → `main`; #1 MCP servers → #2; #3 Sheets tracker + Drive save → #1. Merge order #2, #1, #3. Separate: #4 remove bundled fde-intake skill → `main`. None merged |
 | Checked commit | `d1dcc6b` on `feature/sheets-action-tracker` (records reviewed 2026-11-30; checks not rerun on it) |
-| Hosting | Not hosted. 2026-11-30: the Vercel team "apc-jamesi's projects" has no projects |
+| Hosting | Live 2026-11-30: https://kindra-app-rho.vercel.app (Vercel project `kindra-app`, team "apc-jamesi's projects", Neon free database `neondb`). Production deployment `dpl_7JAQKmNDfbis269ccRT4s3EmVsBZ` from `feature/sheets-action-tracker` @ `1e0f9d1`. Build passed; schema applied on Neon; `/` redirects to `/signin` (200); Entra provider served. Sign-in not yet verified: redirect URI pending in Entra. Vercel production branch is `main` |
 | Validation evidence | 2026-11-25, in a Linux cloud copy with Node 22 and PostgreSQL 16: `tsc --noEmit` passed, `eslint` passed, `next build` passed. API checks covered raise, deny for another adviser (403), deny for an adviser acknowledging (403), withhold without a reason (400), approve, approve twice (409), and escalation once under 6 concurrent calls. Browser flow checked for adviser, counselor and guidance head, with no console errors. Existing report save, case update, item status and contact change were rechecked on PostgreSQL, and local-file mode was rechecked. Not yet run on the user's Windows laptop. The OpenAI key was not tested |
 | Engineering standard used | Project-root `FDE_TECH_STACK.md` (copy of the v1 package snapshot) |
 
@@ -39,7 +39,7 @@
 
 ## Resume log
 
-- 2026-11-30 `resume`: records refreshed. User asked to host on Vercel; decisions on preview vs production, hosted database and secrets pending.
+- 2026-11-30 `resume`: records refreshed. User asked to host on Vercel. Decided: personal course project, so hosted on the user's own Vercel team (not an IT handoff); public repo confirmed; Neon free tier; all app keys move except `GITHUB_PERSONAL_ACCESS_TOKEN` (tool-only) and the localhost `DATABASE_URL`. Pushed `1e0f9d1` (`vercel-build` applies the schema when `DATABASE_URL` is set). `create_git_project` failed: the Vercel GitHub app is not installed on the account. Waiting on the user: install it, add Neon, import env keys. Then done by the user; project created, `KINDRA_APP_URL` and `AUTH_URL` set for production, deployed and smoke-checked (see Hosting). Next: user adds the Entra redirect URI, then sign in and check demo data seeds on Neon.
 
 ## Next action
 
