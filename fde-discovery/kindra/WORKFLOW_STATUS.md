@@ -41,7 +41,7 @@
 
 | Integration | Status | Evidence |
 |---|---|---|
-| Gmail alerts | Verified locally | First send on 2026-11-26 failed (Gmail API disabled in the Cloud project), then fixed. Audit log: 3 `email sent`. Read back with the Gmail connector: 5 Kindra emails (URGENT and ESCALATION) delivered to the test inbox. Not yet triggered on the hosted site |
+| Gmail alerts | Verified locally and hosted | First send on 2026-11-26 failed (Gmail API disabled in the Cloud project), then fixed. Hosted, 2026-11-30: read back with the Gmail connector (signed in as the test inbox): ESCALATION `U-0001` at 13:34:57 UTC and URGENT `U-73CAA35E` at 13:39:23 UTC, both linking to `https://kindra-app-rho.vercel.app/alerts#…`, no student name or concern in the body |
 | Sheets tracker | Written, not read back | Audit log: 2 `Google Sheet updated` (3 items each) on 2026-11-26 to spreadsheet `1VwrTpgg…`. The claude.ai Sheets connector is a different Google account and got "permission denied", so the contents are unconfirmed. Not yet triggered on the hosted site |
 | Drive report save | Never run | No `saved to Google Drive` or `Google Drive save failed` entry in the local audit log |
 | Entra sign-in (hosted) | Working | Vercel logs 2026-11-30 13:34–13:39 UTC: one callback failed with `InvalidCheck: pkceCodeVerifier` (sign-in started and finished on different hosts), then signed-in requests to `/reminders` and `/api/draft` |
