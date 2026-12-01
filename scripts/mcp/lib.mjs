@@ -20,7 +20,9 @@ export function text(value) {
 }
 
 /**
- * @param {{ name: string, version: string, tools: Array<{ name: string, description: string, inputSchema: object, handler: (args: any) => Promise<any> }> }} server
+ * `annotations` (optional) are MCP tool hints such as { readOnlyHint: true } that clients use to decide
+ * which tools need the user's approval.
+ * @param {{ name: string, version: string, tools: Array<{ name: string, description: string, inputSchema: object, annotations?: object, handler: (args: any) => Promise<any> }> }} server
  */
 export function serve({ name, version, tools }) {
   const byName = new Map(tools.map((t) => [t.name, t]));
@@ -38,7 +40,9 @@ export function serve({ name, version, tools }) {
       case "ping":
         return {};
       case "tools/list":
-        return { tools: tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) };
+        return {
+          tools: tools.map(({ name, description, inputSchema, annotations }) => ({ name, description, inputSchema, ...(annotations && { annotations }) })),
+        };
       case "tools/call": {
         const tool = byName.get(req.params?.name);
         if (!tool) throw Object.assign(new Error(`Unknown tool: ${req.params?.name}`), { code: -32602 });

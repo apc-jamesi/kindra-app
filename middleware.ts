@@ -14,5 +14,6 @@ export default auth((req) => {
 
 export const config = {
   // /api/alerts/escalate checks its own access (signed-in user or CRON_SECRET) so a scheduler can call it.
-  matcher: ["/((?!api/auth|api/alerts/escalate|signin|_next/static|_next/image|favicon.ico|apc-seal.png).*)"],
+  // /api/agent/ checks its own bearer token (KINDRA_AGENT_TOKEN, docs/adr/0004) so the Hermes agent can call it.
+  matcher: ["/((?!api/auth|api/alerts/escalate|api/agent/|signin|_next/static|_next/image|favicon.ico|apc-seal.png).*)"],
 };
