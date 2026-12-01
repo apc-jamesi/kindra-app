@@ -145,6 +145,36 @@ The Telegram bot (`kindra` profile) talks to the live site. The evals (`kindra-e
   - `hermes -p kindra -z "What's due today?"` answered from live data, with case links to the live site.
 - **Auto-start:** `hermes gateway install --start-on-login --no-start-now` registers a Windows scheduled task. The owner runs it; Claude Code's permission settings block it.
 
+## Scheduled jobs (Hermes cron, since 2026-12-01)
+
+Two jobs in the `kindra` profile send to the owner's Telegram chat only. Both are `--no-agent`: a script calls Kindra's agent API and Hermes delivers its output as is. No model is called, nothing is written, and there is nothing to approve.
+
+| Job | Schedule (Asia/Manila) | Sends |
+|---|---|---|
+| Kindra morning digest (`kindra_morning_digest.py`) | `0 7 * * 1-5` (weekdays 7:00); catch-up on, 180 min grace | Overdue and due-today items by reference (ID, case, section, due date, status, redacted action), the case link, and how to mark one done. "Nothing is overdue or due today" when empty |
+| Kindra bot health check (`kindra_health_check.py`) | `*/30 * * * *`; catch-up off | Nothing while the agent API answers. One message when it stops (missing key, 401, 503, unreachable, bad JSON), one when it recovers. State is kept in `scripts/.kindra_health_state` |
+
+The scripts live in `profiles\kindra\scripts\`; copies are in `docs/hermes/scripts/`. They read `KINDRA_AGENT_TOKEN_LIVE` from the profile's `.env` (one folder up), so they need no environment from Hermes.
+
+```powershell
+# the owner's chat ID is the first ID in TELEGRAM_ALLOWED_USERS
+hermes -p kindra cron create "0 7 * * 1-5" --name "Kindra morning digest" --no-agent --script kindra_morning_digest.py --deliver "telegram:<owner chat id>" --timezone Asia/Manila --no-wrap-response --catch-up on --grace-minutes 180
+hermes -p kindra cron create "*/30 * * * *" --name "Kindra bot health check" --no-agent --script kindra_health_check.py --deliver "telegram:<owner chat id>" --timezone Asia/Manila --no-wrap-response --catch-up off
+hermes -p kindra cron list        # pause / resume / remove <job id> to manage
+```
+
+Checked on 2026-12-01:
+
+- **Digest:** run by hand, it printed the 3 overdue items. A triggered run reported "delivered to telegram" in the Hermes log at 11:19:35.
+- **Health check, on a copy:** a missing key gave one problem message, then silence while the problem stayed. When the key worked again it sent one "working again" message, then silence.
+- **The real health check** is healthy and silent.
+
+Jobs run only while the laptop is on and Hermes is running (it starts at login through the `Hermes_Gateway` scheduled task). Not done in Hermes on purpose:
+
+- Anything that writes: nobody is there to approve it.
+- Anything about alerts (ADR 0003).
+- Kindra's alert escalation scheduler: it belongs on Vercel Cron, not on a laptop.
+
 ## 5. Evals
 
 `npm run eval:hermes` runs the seven cases in `evals/hermes-followups/cases.json` against the real agent and writes `evals/hermes-followups/results.json`. Each case is one real model call, and a full run costs about US$0.09. For each case the runner sends the message with `hermes -z` from an empty folder, then checks:

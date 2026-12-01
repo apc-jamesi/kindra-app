@@ -91,4 +91,8 @@
      - **Live checks:** 401 without a key or with a wrong one; 3 overdue items for 11-STEM A, with no IDs or phones; A-1021 → 403; the `-z` answer came from live data.
      - Auto-start is not done: the permission classifier blocked creating a scheduled task, so the user can run `hermes gateway install --start-on-login --no-start-now`.
      - **Eval wording fix** on `fix/hermes-due-wording`. An unrequested 10:48 run went 6/7: "what's due today" was read as today-only and missed the overdue items. After the fix, 7/7 twice.
+     - Later the same day:
+       - The user ran `hermes gateway install --start-on-login --no-start-now`; the `Hermes_Gateway` task is Ready, with a logon trigger.
+       - Deck trimmed to Kindra and Hermes/Telegram slides only (lessons and lab-map removed) and updated for the live agent.
+       - **Hermes cron jobs** (no-agent scripts, owner's chat only): morning digest on weekdays at 7:00 Manila, delivered on a triggered test run at 11:19:35; health check every 30 minutes, silent while healthy. The alert and recovery paths were tested on a copy. Setup: `docs/hermes-setup.md`, "Scheduled jobs".
      - Claude stopped the user's own local `npm run dev:test`, wrongly believing it needed a restart for the new key. It had already reloaded `.env`. A new local test server runs from Claude's session.
