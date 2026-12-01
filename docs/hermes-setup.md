@@ -123,6 +123,35 @@ Results on 2026-12-01 (local Kindra, `npm run dev:test`):
 - The reply naming A-1011 changed it **without a new prompt**, because "Always" had been chosen. Cleared as above, and the gateway restarted.
 - Only the allowlisted account appears in the gateway log. A message from another account was not observed in the logs.
 
+## 5. Evals
+
+`npm run eval:hermes` runs the seven cases in `evals/hermes-followups/cases.json` against the real agent and writes `evals/hermes-followups/results.json`. Each case is one real model call, and a full run costs about US$0.09. For each case the runner sends the message with `hermes -z` from an empty folder, then checks:
+
+- the reply;
+- the tools the agent called, read from Hermes's `agent.log` by session ID;
+- the model used, from the `--usage-file` report;
+- every status change in Kindra's database.
+
+It puts every changed status back afterwards and deletes planted items.
+
+The evals use their own profile, `kindra-eval`. It is a clone of `kindra` with three changes:
+
+| Change | Why |
+|---|---|
+| `trust: full` | `-z` has nobody to approve the write, so the gate would deny `mark_done` |
+| `env.KINDRA_FAIL_ONCE_FILE` set to `<profile dir>\fail-once.flag` | The runner creates the file to make one tool call fail |
+| No `platforms` block, `platform_toolsets.cli` only | No Telegram |
+
+```powershell
+hermes profile create kindra-eval --clone-from kindra --no-alias
+# edit profiles\kindra-eval\config.yaml as above, then:
+hermes gateway restart
+```
+
+**Restart the gateway after changing a profile's MCP settings.** The running gateway serves every profile and picked up `kindra-eval` the moment it was created. It re-read the file after the edit, but kept the MCP server it had started with the cloned settings. The first eval run therefore had the approval gate on and no failure switch, until a restart.
+
+Run the evals with Kindra on `npm run dev:test` (Sheets and Gmail off). `npm run eval:hermes -- mark_done` runs one case; set `EVAL_WRITE_SUBSET=1` to save a single-case result.
+
 ## Undo
 
 - `hermes profile delete kindra` removes the profile, its `.env` and its Telegram connection.

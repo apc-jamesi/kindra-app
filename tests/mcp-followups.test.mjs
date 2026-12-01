@@ -115,6 +115,30 @@ describe("failures", () => {
     }
   });
 
+  test("KINDRA_FAIL_ONCE_FILE: each time the file exists, one call fails and the file is removed", async () => {
+    const { mkdtempSync, writeFileSync, existsSync, rmSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const dir = mkdtempSync(join(tmpdir(), "kindra-failfile-"));
+    const flag = join(dir, "fail-once.flag");
+    const s = startServer({ KINDRA_FAIL_ONCE_FILE: flag });
+    try {
+      await s.rpc("initialize", {});
+      assert.equal((await s.tool("list_due_items")).isError, false, "no file: call works");
+      for (let round = 0; round < 2; round++) {
+        writeFileSync(flag, "");
+        const failed = await s.tool("list_due_items");
+        assert.equal(failed.isError, true);
+        assert.match(failed.text, /not reachable/);
+        assert.equal(existsSync(flag), false, "the failure consumes the file");
+        assert.equal((await s.tool("list_due_items")).isError, false, "next call works again");
+      }
+    } finally {
+      s.stop();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("a wrong token is reported without echoing it", async () => {
     const wrong = "w".repeat(TOKEN.length);
     const s = startServer({ KINDRA_AGENT_TOKEN: wrong });
