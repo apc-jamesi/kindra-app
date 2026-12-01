@@ -28,10 +28,10 @@ export default async function RemindersPage() {
   const links = await trackerLinks([...new Set(students.map((s) => s.section))].sort());
 
   const groups: { title: string; hint: string; items: ActionItem[]; tone: string }[] = [
-    { title: "Overdue", hint: "Past the due date and not done", items: items.filter((i) => isOverdue(i)), tone: "border-l-terracotta" },
-    { title: "Due today", hint: today, items: items.filter((i) => i.dueDate === today && !isOverdue(i)), tone: "border-l-gold" },
-    { title: "Due in the next 7 days", hint: `until ${week}`, items: items.filter((i) => i.dueDate && i.dueDate > today && i.dueDate <= week), tone: "border-l-brand" },
-    { title: "No due date", hint: "Needs a date from the adviser", items: items.filter((i) => !i.dueDate), tone: "border-l-line" },
+    { title: "Overdue", hint: "Past the due date and not done", items: items.filter((i) => isOverdue(i)), tone: "border-t-terracotta" },
+    { title: "Due today", hint: today, items: items.filter((i) => i.dueDate === today && !isOverdue(i)), tone: "border-t-gold" },
+    { title: "Due in the next 7 days", hint: `until ${week}`, items: items.filter((i) => i.dueDate && i.dueDate > today && i.dueDate <= week), tone: "border-t-brand" },
+    { title: "No due date", hint: "Needs a date from the adviser", items: items.filter((i) => !i.dueDate), tone: "border-t-line" },
   ];
 
   return (
@@ -45,7 +45,7 @@ export default async function RemindersPage() {
       </div>
       {config.sheetsConfigured && <SheetSyncPanel links={links.map(({ section, url }) => ({ section, url }))} />}
       {groups.map((g) => (
-        <section key={g.title} className={`card border-l-4 ${g.tone}`}>
+        <section key={g.title} className={`card border-t-2 ${g.tone}`}>
           <h2 className="mb-3 text-lg font-bold">
             {g.title} <span className="text-sm font-normal text-charcoal">· {g.items.length} · {g.hint}</span>
           </h2>

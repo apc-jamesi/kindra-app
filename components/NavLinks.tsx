@@ -28,7 +28,13 @@ export default function NavLinks({ items }: { items: Item[] }) {
   const place = useCallback(() => {
     const el = active ? linkRefs.current.get(active) : undefined;
     if (!el) return setMarker((m) => (m ? { ...m, width: 0 } : null));
-    setMarker((m) => ({ left: el.offsetLeft + 10, width: el.offsetWidth - 20, ready: m !== null }));
+    setMarker((m) => ({ left: el.offsetLeft, width: el.offsetWidth, ready: m !== null }));
+    // On a phone the menu scrolls sideways: keep the active item in view.
+    const nav = navRef.current;
+    if (nav && nav.scrollWidth > nav.clientWidth) {
+      const off = el.offsetLeft - nav.scrollLeft;
+      if (off < 0 || off + el.offsetWidth > nav.clientWidth) nav.scrollLeft = el.offsetLeft - 16;
+    }
   }, [active]);
 
   useLayoutEffect(() => {
@@ -38,7 +44,11 @@ export default function NavLinks({ items }: { items: Item[] }) {
   }, [place]);
 
   return (
-    <nav ref={navRef} className="relative flex gap-1 text-sm font-medium" aria-label="Main">
+    <nav
+      ref={navRef}
+      className="relative order-last -mx-4 -mb-4 flex w-[calc(100%+2rem)] gap-6 overflow-x-auto px-4 pb-4 text-sm font-medium [scrollbar-width:none] lg:order-none lg:m-0 lg:w-auto lg:overflow-visible lg:p-0"
+      aria-label="Main"
+    >
       {items.map(([href, label, count]) => (
         <Link
           key={href}
@@ -47,13 +57,13 @@ export default function NavLinks({ items }: { items: Item[] }) {
             if (el) linkRefs.current.set(href, el);
           }}
           aria-current={active === href ? "page" : undefined}
-          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors duration-200 hover:bg-white/10 hover:text-gold-light ${
-            active === href ? "text-white" : "text-white/85"
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-1 py-1.5 transition-colors duration-150 hover:text-ink ${
+            active === href ? "text-ink" : "text-charcoal"
           }`}
         >
           {label}
           {count > 0 && (
-            <span key={count} className="animate-pop rounded-full bg-terracotta px-1.5 text-xs font-bold text-white" aria-label={`${count} need attention`}>
+            <span key={count} className="animate-pop min-w-4.5 rounded-full bg-terracotta px-1 text-center text-[0.6875rem] font-bold leading-4.5 text-white" aria-label={`${count} need attention`}>
               {count}
             </span>
           )}
@@ -62,7 +72,7 @@ export default function NavLinks({ items }: { items: Item[] }) {
       {marker && (
         <span
           aria-hidden
-          className="pointer-events-none absolute -bottom-1 h-[3px] rounded-full bg-gold"
+          className="pointer-events-none absolute bottom-0 h-[2px] bg-gold lg:-bottom-[1.1rem]"
           style={{
             left: marker.left,
             width: marker.width,

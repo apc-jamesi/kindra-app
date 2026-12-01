@@ -114,7 +114,7 @@ export default async function CasePage({
 
           <Section title="Monitoring and follow-up" value={r.monitoring} />
           {r.escalation && (
-            <div className="rounded-md border-l-4 border-l-terracotta bg-late-bg/50 p-3">
+            <div className="rounded-md border-l-2 border-l-terracotta pl-3">
               <Section title="Escalation" value={r.escalation} />
             </div>
           )}

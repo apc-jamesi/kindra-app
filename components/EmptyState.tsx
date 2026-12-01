@@ -2,7 +2,7 @@ import { CircleCheck, Inbox, ScrollText, Search } from "lucide-react";
 
 const ICONS = { clear: CircleCheck, inbox: Inbox, log: ScrollText, search: Search } as const;
 
-/** A calm, friendly empty state: an icon in a soft gold disc, a short line and an optional hint. */
+/** A quiet empty state: a small line icon, one short line and an optional hint. */
 export default function EmptyState({
   title,
   hint,
@@ -16,13 +16,11 @@ export default function EmptyState({
 }) {
   const Icon = ICONS[icon];
   return (
-    <div className={`animate-fade flex items-center gap-3 py-2 ${className}`}>
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold-light/50 text-ink" aria-hidden>
-        <Icon className="size-4.5" strokeWidth={2} />
-      </span>
-      <span className="text-sm">
-        <span className="block font-semibold text-ink">{title}</span>
-        {hint && <span className="block text-charcoal">{hint}</span>}
+    <div className={`animate-fade flex items-start gap-2.5 py-1 text-sm ${className}`}>
+      <Icon className="mt-0.5 size-4 shrink-0 text-charcoal/70" strokeWidth={1.75} aria-hidden />
+      <span>
+        <span className="text-ink">{title}</span>
+        {hint && <span className="text-charcoal"> {hint}</span>}
       </span>
     </div>
   );

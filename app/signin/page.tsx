@@ -20,7 +20,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="mx-auto max-w-md space-y-6 py-12">
-      <div className="card space-y-5 border-t-4 border-t-brand p-8">
+      <div className="card space-y-6 border-t-2 border-t-brand pt-8">
         <div className="flex items-start gap-4">
           <Image src="/apc-seal.png" alt="" width={52} height={52} className="animate-pop mt-0.5" priority />
           <div>

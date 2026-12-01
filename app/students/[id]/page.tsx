@@ -103,16 +103,16 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         <Kpi label="Next review" value={m.nextReview ? formatDay(m.nextReview) : "None"} />
       </div>
 
-      <section className="card p-0">
-        <h2 className="border-b border-line p-4 text-lg font-bold">Cases</h2>
+      <section className="card">
+        <h2 className="text-lg font-bold">Cases</h2>
         {cases.length === 0 ? (
-          <p className="p-4 text-sm text-charcoal">
+          <p className="mt-2 text-sm text-charcoal">
             No cases yet. Being mentioned in another student&apos;s report does not add a case here.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="mt-3 overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-canvas text-left text-xs text-charcoal">
+              <thead className="text-left text-xs text-charcoal">
                 <tr>
                   {["Case", "Type", "Conference", "Documented", "Timeliness", "Status", "Next review"].map((h) => (
                     <th key={h} className="whitespace-nowrap px-4 py-2 font-semibold">{h}</th>
@@ -122,7 +122,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
               <tbody>
                 {cases.map((c) => (
                   <tr key={c.id} className="border-t border-line/70 align-top">
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3">
                       {c.documentedAt ? (
                         <Link href={`/cases/${c.id}`} className="font-semibold text-brand hover:underline">{c.id}</Link>
                       ) : (
@@ -181,7 +181,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         </div>
 
         <aside className="space-y-4">
-          <section className="card space-y-3 border-t-4 border-t-terracotta">
+          <section className="card space-y-3 border-t-2 border-t-terracotta">
             <h2 className="text-lg font-bold">Urgent concern?</h2>
             <p className="text-xs text-charcoal">
               Alerts the guidance counselor now. For sensitive concerns the counselor decides whether the family is contacted.
@@ -212,7 +212,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
             ) : (
               <ul className="mt-2 space-y-2 text-sm">
                 {changes.map((c) => (
-                  <li key={c.id} className="rounded-md bg-canvas p-2">
+                  <li key={c.id} className="border-b border-line/60 pb-2">
                     <p className="tabular-nums">{c.oldPhone} → {c.newPhone}</p>
                     <p className="text-xs text-charcoal">by {c.changedBy} · {formatDateTime(c.changedAt)}</p>
                   </li>

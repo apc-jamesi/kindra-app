@@ -22,7 +22,7 @@ export default function DraftingProgress() {
   }, []);
 
   return (
-    <div className="animate-unfold space-y-3 rounded-md border border-gold/60 bg-warn-bg/40 p-4" role="status" aria-live="polite">
+    <div className="animate-unfold space-y-3 border-t-2 border-t-gold pt-4" role="status" aria-live="polite">
       <p className="font-display text-sm font-bold text-ink">
         Kindra is drafting <span className="font-serif font-normal italic text-brand">your report.</span>
       </p>

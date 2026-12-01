@@ -72,7 +72,7 @@ export default function RaiseAlertForm({
   }
 
   return (
-    <form onSubmit={submit} className="animate-unfold space-y-3 rounded-md border border-terracotta/50 bg-late-bg/60 p-4">
+    <form onSubmit={submit} className="animate-unfold space-y-3 border-t-2 border-t-terracotta pt-4">
       <label className="block">
         <span className="label">Concern</span>
         <select className="field" value={concern} onChange={(e) => setConcern(e.target.value)}>

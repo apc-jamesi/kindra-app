@@ -1,6 +1,6 @@
 # ADR 0006: Kindra's own look ("the adviser's ledger") and motion system
 
-- Status: Accepted (2026-12-01)
+- Status: Accepted (2026-12-01), revised the same day for a minimal, editorial look (see "Revision: minimal" below)
 - Context: The user asked for a UI that feels unique rather than a template look, stays on the APC brand, and animates loading, pop-ups and interactions "in the right amount". Kindra already had a voice: Montserrat headings with a Georgia italic phrase ("Let's follow through.", "Nothing slips."), APC blue and gold, coloured card edges. It had no loading states, no motion, no menu indicator, and plain-text empty states. The table numerals rendered as old-style figures, so a 0 looked like an o.
 - Decision: keep the brand and build signatures from it, with no gradients, glass effects or decorative blobs.
   - **Signatures**
@@ -25,6 +25,15 @@
     - `prefers-reduced-motion: reduce` turns every animation and transition into an instant change;
     - `.tabular-nums` now keeps lining figures.
   - **Follow-up table** (ADR 0005, extended): status uses the shadcn **Select** (Radix) and flags use the shadcn **Badge**, with added `late`, `ok` and `due` variants matching `components/Chips.tsx`.
+- **Revision: minimal** (2026-12-01). The owner found v1 still looked like a template and asked for something more minimal and professional, with the same colours, theme and fonts and fewer details. What changed:
+  - **Removed:** the gold rule under page titles, the gold card-title tabs, the gold hover edge on buttons, the blue header bar, boxed cards with shadows, and pill-shaped chips.
+  - **Sections, not boxes:** `.card` is now a hairline top rule with space. A coloured 2 px top rule marks what needs attention (terracotta: overdue or urgent; gold: due today; blue: the next step).
+  - **Ledger numbers:** the dashboard and student figures sit in one row of large Montserrat numerals with small-caps labels and hairline dividers. They still count up from 0.
+  - **Status as text:** chips and the shadcn Badge variants are a coloured dot plus text, with no fill. An unacknowledged alert pulses its own dot (`<Chip attention>`).
+  - **Header and footer:** a white header with a thin APC-blue band, the seal and wordmark, and the sliding gold menu marker as the one accent. The service status line moved to the ink footer. On a phone the menu is one row that scrolls sideways and keeps the active item in view.
+  - **Tables and controls:** transparent small-caps table headings with hairlines; 3 px corners on fields and buttons; the case wizard has underlined tabs and a numbered stepper.
+  - **Focus:** the outline is now APC blue, because gold on white is too faint.
+  - Motion is unchanged, but quieter: entrances move 6 px instead of 12 px.
 - Consequences:
   - New pages inherit the look automatically through `.card`, `btn-*`, `h1` and `template.tsx`.
   - A page whose root has many direct children animates the first five in sequence; the rest arrive at 300 ms.

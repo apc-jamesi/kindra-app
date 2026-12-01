@@ -19,9 +19,9 @@ const badgeVariants = cva(
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
         // Kindra tones (same colours as components/Chips.tsx, docs/adr/0005).
-        late: "border-late-text/25 bg-late-bg text-late-text",
-        ok: "border-ok-text/25 bg-ok-bg text-ok-text",
-        due: "border-gold/50 bg-warn-bg text-warn-text",
+        late: "h-auto rounded-none border-0 bg-transparent px-0 text-late-text before:size-1.5 before:rounded-full before:bg-current before:content-['']",
+        ok: "h-auto rounded-none border-0 bg-transparent px-0 text-ok-text before:size-1.5 before:rounded-full before:bg-current before:content-['']",
+        due: "h-auto rounded-none border-0 bg-transparent px-0 text-warn-text before:size-1.5 before:rounded-full before:bg-current before:content-['']",
       },
     },
     defaultVariants: {

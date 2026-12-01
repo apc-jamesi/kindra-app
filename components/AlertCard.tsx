@@ -50,7 +50,7 @@ export default function AlertCard({ alert: a, canAct }: { alert: AlertRow; canAc
 
   const closed = Boolean(a.resolvedAt);
   return (
-    <article id={a.id} className={`card scroll-mt-4 space-y-3 border-l-4 ${closed ? "border-l-line opacity-80" : a.level === "high" ? "border-l-gold" : "border-l-terracotta"}`}>
+    <article id={a.id} className={`card scroll-mt-4 space-y-3 border-t-2 ${closed ? "border-t-line opacity-80" : a.level === "high" ? "border-t-gold" : "border-t-terracotta"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="flex flex-wrap items-center gap-2">
@@ -66,10 +66,7 @@ export default function AlertCard({ alert: a, canAct }: { alert: AlertRow; canAc
         </div>
         <div className="flex flex-wrap gap-1.5">
           {closed ? <Chip tone="ok">Resolved</Chip> : a.acknowledgedAt ? <Chip tone="ok">Acknowledged</Chip> : (
-            <span className="flex items-center gap-1.5">
-              <span className="attention-dot" aria-hidden />
-              <Chip tone="late">Not acknowledged</Chip>
-            </span>
+            <Chip tone="late" attention>Not acknowledged</Chip>
           )}
           {a.escalatedAt && <Chip tone="restricted">Escalated to guidance head</Chip>}
           {a.overdueResponse && <Chip tone="late">Response overdue</Chip>}
@@ -101,7 +98,7 @@ export default function AlertCard({ alert: a, canAct }: { alert: AlertRow; canAc
       )}
       {withholding && (
         <form
-          className="animate-unfold flex flex-wrap items-end gap-2 rounded-md border border-gold bg-warn-bg p-3"
+          className="animate-unfold flex flex-wrap items-end gap-2 border-l-2 border-l-gold pl-3"
           onSubmit={(e) => {
             e.preventDefault();
             act("withhold_family_contact", { reason });
