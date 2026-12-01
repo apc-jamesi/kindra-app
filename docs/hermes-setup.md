@@ -95,6 +95,25 @@ hermes gateway restart                                # also drops the in-memory
 
 Avoid the bot's `/yolo` command: it turns the approval off.
 
+### Adding people
+
+Everyone on the allowlist acts as the one adviser behind `KINDRA_AGENT_TOKEN`. Kindra's audit log shows "Hermes agent for <adviser>", not who typed. Their messages also use the profile's Anthropic account.
+
+1. They send `/start` to the bot and look up their numeric ID (for example with @userinfobot).
+2. Append it to `TELEGRAM_ALLOWED_USERS` in `profiles\kindra\.env`, comma-separated with no spaces. Your own ID stays first.
+3. Keep the owner as the only admin, in `profiles\kindra\config.yaml`:
+
+   ```yaml
+   platforms:
+     telegram:
+       extra:
+         allow_admin_from: ["<owner id>"]
+         user_allowed_commands: ["new"]
+   ```
+
+   Without `allow_admin_from`, every allowlisted user can run every bot command, `/yolo` included. With it, others keep `/new`, `/help` and `/whoami`. They also cannot approve the write tool, because answering an approval counts as `/approve`. In practice the bot is read-only for them; add `"approve"` to `user_allowed_commands` to change that.
+4. Run `hermes gateway restart`. Hermes re-reads the profile by itself after a `.env` or `config.yaml` change, but in v0.23.5 the log then showed "0 adapter(s) connected". Telegram came back only after a restart.
+
 Results on 2026-12-01 (local Kindra, `npm run dev:test`):
 
 - "What's due today?" answered.
