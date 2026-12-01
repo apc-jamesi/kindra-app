@@ -38,3 +38,14 @@ fallback_providers:
 memory:
   memory_enabled: false
   user_profile_enabled: false
+tools:
+  tool_search:
+    enabled: 'off'
+platforms:
+  telegram:
+    extra:
+      allow_admin_from:
+      - <owner telegram id>
+      user_allowed_commands:
+      - new
+      - start

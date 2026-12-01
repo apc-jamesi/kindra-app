@@ -45,6 +45,7 @@ Merge in the keys from `docs/hermes/kindra-profile.config.yaml`, with the real p
 | `…trust` | `untrusted` | Every tool not annotated `readOnlyHint: true` asks the user before it runs. In this server that means `update_item_status`. With no one able to answer (one-shot `-z` runs), the call is denied. |
 | `…sampling.enabled` | `false` | The server never asks Hermes's model for anything. |
 | `agent.max_turns` | `3` | At most three tool-calling rounds per message. |
+| `tools.tool_search.enabled` | `off` | By default Hermes hides MCP tools behind a lookup tool (`tool_describe`), which used one of the three rounds per message. With two tools the lookup has no benefit. Off: "what's due" takes 2 rounds, and list then update fits in 3. |
 | `fallback_providers` | `anthropic / claude-sonnet-5-5` | Backup when the primary model (`claude-opus-5-5`) fails. Anthropic only (plan decision D2). |
 | `memory.memory_enabled`, `user_profile_enabled` | `false` | Nothing from these chats is remembered between sessions. |
 
@@ -108,10 +109,10 @@ Everyone on the allowlist acts as the one adviser behind `KINDRA_AGENT_TOKEN`. K
      telegram:
        extra:
          allow_admin_from: ["<owner id>"]
-         user_allowed_commands: ["new"]
+         user_allowed_commands: ["new", "start"]
    ```
 
-   Without `allow_admin_from`, every allowlisted user can run every bot command, `/yolo` included. With it, others keep `/new`, `/help` and `/whoami`. They also cannot approve the write tool, because answering an approval counts as `/approve`. In practice the bot is read-only for them; add `"approve"` to `user_allowed_commands` to change that.
+   Without `allow_admin_from`, every allowlisted user can run every bot command, `/yolo` included. With it, others keep `/start`, `/new`, `/help` and `/whoami`. Leave `start` in: Telegram sends `/start` when someone first opens the bot, and without it they get an "admin only" refusal. They also cannot approve the write tool, because answering an approval counts as `/approve`. In practice the bot is read-only for them; add `"approve"` to `user_allowed_commands` to change that.
 4. Run `hermes gateway restart`. Hermes re-reads the profile by itself after a `.env` or `config.yaml` change, but in v0.23.5 the log then showed "0 adapter(s) connected". Telegram came back only after a restart.
 
 Results on 2026-12-01 (local Kindra, `npm run dev:test`):
