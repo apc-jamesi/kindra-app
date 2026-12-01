@@ -228,4 +228,10 @@ Assumes Claude builds and you do the account steps (BotFather, choosing the fall
   - failed tool calls log as "Tool X returned error";
   - the gateway must restart after a profile's MCP settings change.
 
-  The first full run went 5/7 for that last reason plus a runner pattern bug, both fixed. Single vs router: `docs/agent-pattern.md` (single agent). Also: the user's classmate used the bot at 10:32 (5.6 s and 6.3 s, 2 rounds) after `start` was allowed for added users and tool search was turned off. New risk, pre-existing and dev only: `next dev` can stream other advisers' raw action items to the browser as React debug info (`navCounts`). Production showed 0 of 20.
+  The first full run went 5/7 for that last reason plus a runner pattern bug, both fixed. Single vs router: `docs/agent-pattern.md` (single agent). Also, later on 2026-12-01:
+  - **PR #8 merged** (`6dab981`), production deploy READY.
+  - **Slice 6 done.** `KINDRA_AGENT_USER` and `KINDRA_AGENT_TOKEN` are set on Vercel for **production only**, because previews share the Neon database. The bot's profile now points at the live site with its own key. The local and eval key is different: Vercel had received the laptop key, so the keys were swapped on the laptop side, which kept them separate.
+  - **Eval finding:** a 10:48 run (not started by Claude) went 6/7. On `api_fails_once`, the agent read "What's due today?" as bucket `today` and answered "no follow-ups due today" while three were overdue. Fixed by clarifying the bucket wording in the tool description and `SOUL.md`, then 7/7 in two consecutive runs.
+  - Auto-start (`hermes gateway install`) is left to the user: Claude Code's permission settings block it.
+
+  The user's classmate used the bot at 10:32 (5.6 s and 6.3 s, 2 rounds) after `start` was allowed for added users and tool search was turned off. New risk, pre-existing and dev only: `next dev` can stream other advisers' raw action items to the browser as React debug info (`navCounts`). Production showed 0 of 20.

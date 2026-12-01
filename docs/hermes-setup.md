@@ -123,6 +123,28 @@ Results on 2026-12-01 (local Kindra, `npm run dev:test`):
 - The reply naming A-1011 changed it **without a new prompt**, because "Always" had been chosen. Cleared as above, and the gateway restarted.
 - Only the allowlisted account appears in the gateway log. A message from another account was not observed in the logs.
 
+## Live site (since 2026-12-01)
+
+The Telegram bot (`kindra` profile) talks to the live site. The evals (`kindra-eval`) keep using local Kindra.
+
+| Where | Setting | Value |
+|---|---|---|
+| Vercel, **Production only** | `KINDRA_AGENT_USER` | `adviser-a` (plain) |
+| Vercel, **Production only** | `KINDRA_AGENT_TOKEN` | the live key (sensitive) |
+| `profiles\kindra\.env` | `KINDRA_AGENT_TOKEN_LIVE` | the same live key; the bot's profile holds no other Kindra key |
+| `profiles\kindra\config.yaml` | `mcp_servers.kindra-followups.env` | `KINDRA_BASE_URL: https://kindra-app-rho.vercel.app`, `KINDRA_AGENT_TOKEN: ${KINDRA_AGENT_TOKEN_LIVE}` |
+| Kindra `.env` and `profiles\kindra-eval\.env` | `KINDRA_AGENT_TOKEN` | a different local key |
+
+- **Production only:** preview deployments use the same Neon database as production, so the agent API stays off on previews (503).
+- **Separate keys:** the local key cannot reach live data, and the live key is in only two places, Vercel and the bot's profile. To revoke, change the value in Vercel and redeploy. Changes to Vercel variables apply from the next deployment.
+- **What changes:** the bot no longer needs Kindra running on the laptop. It does need the laptop on with Hermes running, because the gateway runs on the laptop. Its status changes go to live data and refresh the live section Google Sheet, as a click on the website does.
+- **Checks on 2026-12-01** (deployment `dpl_28rydXQxySN7EqTgYwTTVA8KxJcv`, commit `6dab981`):
+  - no key or a wrong key → 401;
+  - the live key lists 3 overdue items for 11-STEM A, with no student IDs, phones or internal fields;
+  - A-1021 (adviser B) → 403;
+  - `hermes -p kindra -z "What's due today?"` answered from live data, with case links to the live site.
+- **Auto-start:** `hermes gateway install --start-on-login --no-start-now` registers a Windows scheduled task. The owner runs it; Claude Code's permission settings block it.
+
 ## 5. Evals
 
 `npm run eval:hermes` runs the seven cases in `evals/hermes-followups/cases.json` against the real agent and writes `evals/hermes-followups/results.json`. Each case is one real model call, and a full run costs about US$0.09. For each case the runner sends the message with `hermes -z` from an empty folder, then checks:
