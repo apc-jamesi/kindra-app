@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Chip } from "@/components/Chips";
+import EmptyState from "@/components/EmptyState";
 import { formatDateTime } from "@/lib/format";
 import { currentUser, myStudents } from "@/lib/session";
 import { getStore } from "@/lib/store";
@@ -63,7 +64,9 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
               ))}
               {entries.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-charcoal">No entries yet.</td>
+                  <td colSpan={6} className="px-4 py-4">
+                    <EmptyState icon="log" title="No entries yet." hint="Views, approvals and changes will be listed here." />
+                  </td>
                 </tr>
               )}
             </tbody>

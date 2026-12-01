@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AlertCard from "@/components/AlertCard";
+import EmptyState from "@/components/EmptyState";
 import { escalateMinutes, isStaff } from "@/lib/alerts";
 import { toAlertRow, visibleAlerts } from "@/lib/alertViews";
 import { currentUser } from "@/lib/session";
@@ -35,7 +36,13 @@ export default async function AlertsPage() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold">Open ({open.length})</h2>
-        {open.length === 0 ? <p className="card text-sm text-charcoal">No open alerts.</p> : open.map((a) => <AlertCard key={a.id} alert={a} canAct={staff} />)}
+        {open.length === 0 ? (
+          <div className="card">
+            <EmptyState title="No open alerts." hint="All clear for now." />
+          </div>
+        ) : (
+          open.map((a) => <AlertCard key={a.id} alert={a} canAct={staff} />)
+        )}
       </section>
       {closed.length > 0 && (
         <section className="space-y-3">

@@ -1,5 +1,6 @@
 "use client";
 
+import DraftingProgress from "./DraftingProgress";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -237,7 +238,7 @@ export default function CaseWizard(props: Props) {
       {STEPS.map((s, i) => (
         <li
           key={s}
-          className={`rounded-full px-3 py-1 font-medium ${
+          className={`rounded-full px-3 py-1 font-medium transition-colors duration-300 ${
             i < stage ? "bg-gold-light text-ink" : i === stage ? "bg-gold text-ink" : "bg-white text-charcoal ring-1 ring-line"
           }`}
         >
@@ -275,7 +276,7 @@ export default function CaseWizard(props: Props) {
                 key={t}
                 role="tab"
                 aria-selected={tab === t}
-                className={`flex-1 rounded px-3 py-2 font-semibold ${tab === t ? "bg-white text-ink shadow-sm" : "text-charcoal"}`}
+                className={`flex-1 rounded px-3 py-2 font-semibold transition-all duration-200 ${tab === t ? "bg-white text-ink shadow-sm" : "text-charcoal hover:text-ink"}`}
                 onClick={() => {
                   setTab(t);
                   setError(null);
@@ -301,7 +302,7 @@ export default function CaseWizard(props: Props) {
                   <li key={s.id}>
                     <button
                       type="button"
-                      className="w-full rounded-md border border-line bg-white p-3 text-left hover:border-brand"
+                      className="card-link w-full rounded-md border border-line bg-white p-3 text-left"
                       onClick={() => {
                         setNotes(s.text);
                         setTab("written");
@@ -322,7 +323,7 @@ export default function CaseWizard(props: Props) {
                 <label className="label" htmlFor="audio">Recording (WAV, MP3, M4A · max 25 MB · never stored)</label>
                 <div className="flex flex-wrap items-center gap-3">
                   <input id="audio" type="file" accept="audio/*,.wav,.mp3,.m4a,.webm" className="text-sm" onChange={(e) => { setAudio(e.target.files?.[0] ?? null); setTranscript(null); }} />
-                  <button type="button" className="btn-ghost" disabled={!audio || busy !== null} onClick={transcribe}>
+                  <button type="button" className="btn-ghost" aria-busy={busy === "transcribing"} disabled={!audio || busy !== null} onClick={transcribe}>
                     {busy === "transcribing" ? "Transcribing…" : "Transcribe"}
                   </button>
                 </div>
@@ -345,8 +346,10 @@ export default function CaseWizard(props: Props) {
             [STUDENT_1]. The AI never sees who the students are.
           </p>
 
+          {busy === "drafting" && <DraftingProgress />}
+
           {error && (
-            <div className="rounded-md border border-late-text/30 bg-late-bg p-3 text-sm text-late-text">
+            <div className="animate-unfold rounded-md border border-late-text/30 bg-late-bg p-3 text-sm text-late-text">
               <p>{error}</p>
               <div className="mt-2 flex gap-2">
                 <button type="button" className="btn-ghost" onClick={generate} disabled={!inputText.trim()}>Retry</button>
@@ -357,7 +360,7 @@ export default function CaseWizard(props: Props) {
 
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" className="btn-ghost" onClick={manual}>Write manually</button>
-            <button type="button" className="btn-primary" disabled={!inputText.trim() || busy !== null || tab === "sample"} onClick={generate}>
+            <button type="button" className="btn-primary" aria-busy={busy === "drafting"} disabled={!inputText.trim() || busy !== null || tab === "sample"} onClick={generate}>
               {busy === "drafting" ? "Drafting…" : "Generate draft →"}
             </button>
           </div>
@@ -631,7 +634,7 @@ export default function CaseWizard(props: Props) {
             {error && <p className="text-sm text-late-text">{error}</p>}
             <div className="flex flex-wrap justify-end gap-2">
               <Link href={studentId ? `/students/${studentId}` : "/"} className="btn-ghost">Cancel</Link>
-              <button type="button" className="btn-primary" disabled={missing.length > 0 || busy !== null} onClick={approve}>
+              <button type="button" className="btn-primary" aria-busy={busy === "saving"} disabled={missing.length > 0 || busy !== null} onClick={approve}>
                 {busy === "saving" ? "Approving…" : "Approve case report"}
               </button>
             </div>

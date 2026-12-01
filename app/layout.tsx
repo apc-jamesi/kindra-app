@@ -4,6 +4,7 @@ import "@fontsource-variable/raleway";
 import Image from "next/image";
 import Link from "next/link";
 import { signOut } from "@/auth";
+import NavLinks from "@/components/NavLinks";
 import { Toaster } from "@/components/ui/sonner";
 import { navCounts } from "@/lib/alertViews";
 import { config } from "@/lib/config";
@@ -48,18 +49,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 <span className="block text-xs text-white/75">APC SHS Advisory &amp; Intervention</span>
               </span>
             </Link>
-            {user && <nav className="flex gap-1 text-sm font-medium">
-              {nav.map(([href, label, count]) => (
-                <Link key={href} href={href} className="flex items-center gap-1.5 rounded-md px-3 py-1.5 hover:bg-white/10 hover:text-gold-light">
-                  {label}
-                  {count > 0 && (
-                    <span className="rounded-full bg-terracotta px-1.5 text-xs font-bold text-white" aria-label={`${count} need attention`}>
-                      {count}
-                    </span>
-                  )}
-                </Link>
-              ))}
-            </nav>}
+            {user && <NavLinks items={nav} />}
             {user && <div className="ml-auto flex flex-wrap items-center gap-2">
               <ModeBadge on={config.aiMode === "openai"} onLabel="AI: OpenAI" offLabel="AI: sample mode" />
               <ModeBadge

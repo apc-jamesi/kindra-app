@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Chip } from "./Chips";
+import { Badge } from "@/components/ui/badge";
+import EmptyState from "@/components/EmptyState";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ITEM_STATUSES, type ItemStatus } from "@/lib/types";
 
 export interface ItemRow {
@@ -25,6 +27,13 @@ export default function ActionItemsTable({ items, showCase = true }: { items: It
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Row that just changed: it glows gold for a moment so the eye finds it after the table refreshes. */
+  const [flashId, setFlashId] = useState<string | null>(null);
+  const flash = (id: string) => {
+    setFlashId(null);
+    requestAnimationFrame(() => setFlashId(id));
+    window.setTimeout(() => setFlashId((f) => (f === id ? null : f)), 1700);
+  };
 
   /** Short label for toasts: the table shows actions, not item IDs. */
   const shortAction = (text: string) => (text.length > 70 ? `${text.slice(0, 67).trimEnd()}…` : text);
@@ -41,6 +50,7 @@ export default function ActionItemsTable({ items, showCase = true }: { items: It
     });
     const data = await res.json().catch(() => ({}));
     setBusy(null);
+    if (res.ok) flash(id);
     if (!res.ok) {
       const message = data.error ?? "Could not update the status.";
       // Inline message stays as the durable record; the toast makes sure it is noticed even if the table top is off-screen.
@@ -64,7 +74,7 @@ export default function ActionItemsTable({ items, showCase = true }: { items: It
     router.refresh();
   }
 
-  if (!items.length) return <p className="text-sm text-charcoal">No action items.</p>;
+  if (!items.length) return <EmptyState title="No action items." hint="Nothing waiting here." />;
 
   return (
     <div className="overflow-x-auto">
@@ -82,7 +92,10 @@ export default function ActionItemsTable({ items, showCase = true }: { items: It
         </thead>
         <tbody>
           {items.map((it) => (
-            <tr key={it.id} className="border-t border-line/70 align-top">
+            <tr
+              key={it.id}
+              className={`border-t border-line/70 align-top transition-colors duration-200 hover:bg-canvas/60 ${flashId === it.id ? "animate-flash" : ""}`}
+            >
               <td className="px-3 py-2.5">
                 {it.studentName && (
                   <Link href={`/students/${it.studentId}`} className="block text-xs font-semibold text-brand hover:underline">
@@ -93,36 +106,42 @@ export default function ActionItemsTable({ items, showCase = true }: { items: It
                 <span className="block text-xs text-charcoal">Updated {it.updatedLabel}</span>
               </td>
               {showCase && (
-                <td className="px-3 py-2.5">
+                <td className="whitespace-nowrap px-3 py-2.5">
                   <Link href={`/cases/${it.caseId}`} className="text-brand underline-offset-2 hover:underline">
                     {it.caseId}
                   </Link>
                 </td>
               )}
-              <td className="px-3 py-2.5">{it.owner || <Chip tone="late">Unassigned</Chip>}</td>
+              <td className="px-3 py-2.5">{it.owner || <Badge variant="late">Unassigned</Badge>}</td>
               <td className="whitespace-nowrap px-3 py-2.5">{it.dueLabel}</td>
               <td className="px-3 py-2.5">
-                <select
-                  className="field w-auto py-1"
+                {/* shadcn/ui Select (Radix): keyboard, type-ahead, Escape; APC colours via the tokens in globals.css. */}
+                <Select
                   value={it.status}
                   disabled={busy === it.id}
-                  aria-label={`Status of: ${it.action}`}
-                  onChange={(e) => setStatus(it.id, e.target.value as ItemStatus)}
+                  onValueChange={(v) => setStatus(it.id, v as ItemStatus)}
                 >
-                  {ITEM_STATUSES.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
+                  <SelectTrigger aria-label={`Status of: ${it.action}`} className="min-w-28 bg-white text-ink">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ITEM_STATUSES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </td>
               <td className="px-3 py-2.5">
                 {!it.owner ? (
-                  <Chip tone="late">No owner</Chip>
+                  <Badge variant="late">No owner</Badge>
                 ) : it.overdueDays ? (
-                  <Chip tone="late">Overdue {it.overdueDays} d</Chip>
+                  <Badge variant="late">Overdue {it.overdueDays} d</Badge>
                 ) : it.status === "Done" ? (
-                  <Chip tone="ok">Complete</Chip>
+                  <Badge variant="ok">Complete</Badge>
                 ) : it.status === "Blocked" ? (
-                  <Chip tone="late">Blocked</Chip>
+                  <Badge variant="late">Blocked</Badge>
                 ) : null}
               </td>
             </tr>

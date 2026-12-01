@@ -51,7 +51,8 @@ export default async function HomePage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi
           label="Documented within 24 h"
-          value={rate === null ? "—" : `${Math.round(rate * 100)}%`}
+          value={rate === null ? "—" : Math.round(rate * 100)}
+          suffix={rate === null ? "" : "%"}
           alert={rate !== null && rate < 0.95}
           hint="Pilot target: 95%"
         />

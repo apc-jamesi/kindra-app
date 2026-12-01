@@ -29,7 +29,7 @@ export default function SheetSyncPanel({ links: initial }: { links: Link[] }) {
   return (
     <section className="card space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn-primary" onClick={update} disabled={state === "updating"}>
+        <button type="button" className="btn-primary" aria-busy={state === "updating"} onClick={update} disabled={state === "updating"}>
           {state === "updating" ? "Updating…" : "Update Google Sheet"}
         </button>
         {links.map((l) => (

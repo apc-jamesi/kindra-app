@@ -1,0 +1,40 @@
+# ADR 0006: Kindra's own look ("the adviser's ledger") and motion system
+
+- Status: Accepted (2026-12-01)
+- Context: The user asked for a UI that feels unique rather than a template look, stays on the APC brand, and animates loading, pop-ups and interactions "in the right amount". Kindra already had a voice: Montserrat headings with a Georgia italic phrase ("Let's follow through.", "Nothing slips."), APC blue and gold, coloured card edges. It had no loading states, no motion, no menu indicator, and plain-text empty states. The table numerals rendered as old-style figures, so a 0 looked like an o.
+- Decision: keep the brand and build signatures from it, with no gradients, glass effects or decorative blobs.
+  - **Signatures**
+    - a gold rule draws itself under every page title (`main h1::after`);
+    - card titles carry a short gold index-card tab;
+    - a gold marker slides under the active menu item (`components/NavLinks.tsx`, with `aria-current`);
+    - dashboard numbers count up from 0 (`Kpi` with `.count-up`; the real value stays in the DOM for screen readers);
+    - primary buttons grow a gold bottom edge on hover.
+  - **Motion** (`app/globals.css`, prefixed `k-`):
+    - ease-out timing curves, 150–600 ms;
+    - page sections ease in one after another (`app/template.tsx` with `.page-enter`);
+    - a branded loading screen (`app/loading.tsx`: gold sweep plus shimmer skeletons);
+    - busy buttons show a spinner (`aria-busy`);
+    - the AI drafting step shows `components/DraftingProgress.tsx`. Its steps are what the server really does, with no promised duration;
+    - forms and errors unfold; a changed row flashes gold; count badges pop;
+    - an unacknowledged alert has a slow pulsing dot, the only loop besides loading;
+    - shadcn Select menus and Sonner toasts animate (ADR 0005).
+  - **Friendlier empty states:** `components/EmptyState.tsx`.
+  - **Accessibility**
+    - gold `:focus-visible` outline everywhere;
+    - polite status regions for loading and drafting;
+    - `prefers-reduced-motion: reduce` turns every animation and transition into an instant change;
+    - `.tabular-nums` now keeps lining figures.
+  - **Follow-up table** (ADR 0005, extended): status uses the shadcn **Select** (Radix) and flags use the shadcn **Badge**, with added `late`, `ok` and `due` variants matching `components/Chips.tsx`.
+- Consequences:
+  - New pages inherit the look automatically through `.card`, `btn-*`, `h1` and `template.tsx`.
+  - A page whose root has many direct children animates the first five in sequence; the rest arrive at 300 ms.
+  - Effects are CSS-only, except the menu marker and the drafting steps.
+- Verified (headless Microsoft Edge over the DevTools protocol against local Kindra, adviser A, keyboard only, on 2026-12-01):
+  - **Screenshots** of all eight pages before and after, plus phone width.
+  - **Status menu:** Enter opens it with the current status highlighted; Escape closes it with no change and returns focus; an arrow key plus Enter changes the status, then the toast appears and Undo works; a simulated 403 shows the error toast and the inline message.
+  - **Row flash:** seen on a case page, then cleared.
+  - **Drafting panel:** the draft request was held in the browser, with no AI call; the panel's steps advanced, then a simulated failure cleared it and unfolded the error box.
+  - **Urgent-alert form:** it unfolds (opened only, never sent).
+  - **Loading screen:** the skeleton and sweep are present in the streamed HTML.
+  - **Phone width with reduced motion:** the menu stays inside the viewport with no animation.
+  - **Not run locally:** `next build`, because it would share `.next` with the owner's running dev server. The Vercel preview build covers it.

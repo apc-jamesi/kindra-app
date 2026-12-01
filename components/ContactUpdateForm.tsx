@@ -67,7 +67,7 @@ export default function ContactUpdateForm({ studentId }: { studentId: string }) 
       </label>
       {error && <p className="text-sm text-late-text">{error}</p>}
       <div className="flex gap-2">
-        <button className="btn-primary" disabled={busy || !verified || !phone}>
+        <button className="btn-primary" aria-busy={busy} disabled={busy || !verified || !phone}>
           {busy ? "Saving…" : "Save verified update"}
         </button>
         <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>

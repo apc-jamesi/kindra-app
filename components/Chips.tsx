@@ -46,10 +46,33 @@ export function ConcernChips({ concerns }: { concerns: Category[] }) {
   );
 }
 
-export function Kpi({ label, value, alert, hint }: { label: string; value: React.ReactNode; alert?: boolean; hint?: string }) {
+export function Kpi({
+  label,
+  value,
+  suffix = "",
+  alert,
+  hint,
+}: {
+  label: string;
+  /** A number counts up from 0 when the page opens; anything else (e.g. "—") is shown as is. */
+  value: number | string;
+  suffix?: string;
+  alert?: boolean;
+  hint?: string;
+}) {
   return (
     <div className={`card border-t-4 py-4 ${alert ? "border-t-terracotta" : "border-t-gold"}`}>
-      <p className={`font-display text-2xl font-bold tabular-nums ${alert ? "text-late-text" : ""}`}>{value}</p>
+      <p className={`font-display text-2xl font-bold tabular-nums ${alert ? "text-late-text" : ""}`}>
+        {typeof value === "number" ? (
+          <>
+            <span aria-hidden className="count-up" style={{ "--to": value } as React.CSSProperties} />
+            <span aria-hidden>{suffix}</span>
+            <span className="sr-only">{`${value}${suffix}`}</span>
+          </>
+        ) : (
+          value
+        )}
+      </p>
       <p className="text-sm text-charcoal">{label}</p>
       {hint && <p className="mt-1 text-xs text-charcoal/80">{hint}</p>}
     </div>
