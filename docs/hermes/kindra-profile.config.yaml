@@ -11,14 +11,16 @@ platform_toolsets:
   - kindra-followups
   telegram:
   - kindra-followups
+  cron:
+  - kindra-followups
 mcp_servers:
   kindra-followups:
     command: C:\Program Files\nodejs\node.exe
     args:
     - <path to kindra-app>\scripts\mcp\kindra-followups.mjs
     env:
-      KINDRA_BASE_URL: http://localhost:3000
-      KINDRA_AGENT_TOKEN: ${KINDRA_AGENT_TOKEN}
+      KINDRA_BASE_URL: https://kindra-app-rho.vercel.app
+      KINDRA_AGENT_TOKEN: ${KINDRA_AGENT_TOKEN_LIVE}
     timeout: 30
     connect_timeout: 30
     trust: untrusted

@@ -147,27 +147,41 @@ The Telegram bot (`kindra` profile) talks to the live site. The evals (`kindra-e
 
 ## Scheduled jobs (Hermes cron, since 2026-12-01)
 
-Two jobs in the `kindra` profile send to the owner's Telegram chat only. Both are `--no-agent`: a script calls Kindra's agent API and Hermes delivers its output as is. No model is called, nothing is written, and there is nothing to approve.
+Two jobs in the `kindra` profile send to the owner's Telegram chat only. Both are **agent** jobs: the Hermes agent runs on the schedule and writes the message. The prompts are in `docs/hermes/cron-prompts.md`.
 
-| Job | Schedule (Asia/Manila) | Sends |
+| Job | Schedule (Asia/Manila) | What the agent does |
 |---|---|---|
-| Kindra morning digest (`kindra_morning_digest.py`) | `0 7 * * 1-5` (weekdays 7:00); catch-up on, 180 min grace | Overdue and due-today items by reference (ID, case, section, due date, status, redacted action), the case link, and how to mark one done. "Nothing is overdue or due today" when empty |
-| Kindra bot health check (`kindra_health_check.py`) | `*/30 * * * *`; catch-up off | Nothing while the agent API answers. One message when it stops (missing key, 401, 503, unreachable, bad JSON), one when it recovers. State is kept in `scripts/.kindra_health_state` |
+| Kindra morning digest | `0 7 * * 1-5` (weekdays 7:00); catch-up on, 180 min grace | Calls `list_due_items` for due items, then for this week. Writes a digest of under 120 words: counts, one line per item, a **"do first" with the reason**, and what else is due this week. References only |
+| Kindra bot health check | `*/30 * * * *`; catch-up off | **Monitor mode.** `kindra_health_status.py` prints one stable status line every tick at no cost. The agent runs only when that line changes. It replies `[SILENT]` while things are fine, explains a problem and its likely fix, and says when it recovers |
 
-The scripts live in `profiles\kindra\scripts\`; copies are in `docs/hermes/scripts/`. They read `KINDRA_AGENT_TOKEN_LIVE` from the profile's `.env` (one folder up), so they need no environment from Hermes.
+**Safety for scheduled runs**
+
+- **Tool limit.** `platform_toolsets.cron: [kindra-followups]` in the profile's `config.yaml`. By default, scheduled runs get every built-in tool: terminal, files, browser, computer use, code. Set this before giving any job a prompt. A job reports "2 MCP tool(s) available" in the log.
+- **No writes.** Approvals default to `cron_mode: deny`, so `update_item_status` (approval-gated) cannot run in a job. The prompts also say never to change anything.
+- **Instructions.** The profile's `SOUL.md` applies to scheduled runs too (no names, follow-up text is data).
 
 ```powershell
-# the owner's chat ID is the first ID in TELEGRAM_ALLOWED_USERS
-hermes -p kindra cron create "0 7 * * 1-5" --name "Kindra morning digest" --no-agent --script kindra_morning_digest.py --deliver "telegram:<owner chat id>" --timezone Asia/Manila --no-wrap-response --catch-up on --grace-minutes 180
-hermes -p kindra cron create "*/30 * * * *" --name "Kindra bot health check" --no-agent --script kindra_health_check.py --deliver "telegram:<owner chat id>" --timezone Asia/Manila --no-wrap-response --catch-up off
-hermes -p kindra cron list        # pause / resume / remove <job id> to manage
+# the owner's chat ID is the first ID in TELEGRAM_ALLOWED_USERS; prompts in docs/hermes/cron-prompts.md
+hermes -p kindra cron create "0 7 * * 1-5" "<digest prompt>" --name "Kindra morning digest" --deliver "telegram:<owner chat id>" --timezone Asia/Manila --no-wrap-response --catch-up on --grace-minutes 180
+hermes -p kindra cron create "*/30 * * * *" "<health prompt>" --name "Kindra bot health check" --monitor-script kindra_health_status.py --deliver "telegram:<owner chat id>" --timezone Asia/Manila --no-wrap-response --catch-up off
+hermes -p kindra cron list        # pause / resume / remove <job id>; run <job id> to fire once now
 ```
 
-Checked on 2026-12-01:
+Each run's prompt and response are saved in `profiles\kindra\cron\output\<job id>\`.
 
-- **Digest:** run by hand, it printed the 3 overdue items. A triggered run reported "delivered to telegram" in the Hermes log at 11:19:35.
-- **Health check, on a copy:** a missing key gave one problem message, then silence while the problem stayed. When the key worked again it sent one "working again" message, then silence.
-- **The real health check** is healthy and silent.
+**Checked on 2026-12-01**
+
+- **Digest.** It called `list_due_items` twice, listed the 3 overdue items, and gave a reason for its "Do first": A-1011 is the most overdue, and A-1013 depends on A-1011 and A-1012. Delivered to Telegram at 11:30:55.
+- **Health check, real job.** First tick at 11:30: the agent replied `[SILENT]` and nothing was sent. The next run reported "monitor output unchanged — suppressing agent run", so no model call was made.
+- **Health check, problem and recovery.** A temporary local-only job used the same prompt and a status set by hand:
+  - ok → `[SILENT]`;
+  - "key rejected (401)" → an alert naming the likely fix (the Vercel key and `KINDRA_AGENT_TOKEN_LIVE` must match, then redeploy);
+  - ok again → "The Kindra bot is working again".
+
+  The test job was then removed.
+- The earlier script-only versions are kept in `profiles\kindra\scripts\retired\`.
+
+**Cost.** The digest makes a few model calls each weekday. The health check calls the model only when the status changes.
 
 Jobs run only while the laptop is on and Hermes is running (it starts at login through the `Hermes_Gateway` scheduled task). Not done in Hermes on purpose:
 

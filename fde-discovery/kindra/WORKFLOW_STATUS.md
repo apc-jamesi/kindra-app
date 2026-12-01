@@ -95,4 +95,8 @@
        - The user ran `hermes gateway install --start-on-login --no-start-now`; the `Hermes_Gateway` task is Ready, with a logon trigger.
        - Deck trimmed to Kindra and Hermes/Telegram slides only (lessons and lab-map removed) and updated for the live agent.
        - **Hermes cron jobs** (no-agent scripts, owner's chat only): morning digest on weekdays at 7:00 Manila, delivered on a triggered test run at 11:19:35; health check every 30 minutes, silent while healthy. The alert and recovery paths were tested on a copy. Setup: `docs/hermes-setup.md`, "Scheduled jobs".
+     - **Cron jobs switched to the agent** at the user's request ("make them think"):
+       - Scheduled runs limited first to `platform_toolsets.cron: [kindra-followups]`; by default they had every built-in tool, terminal included.
+       - The digest agent calls `list_due_items` and writes the digest with a reasoned "do first". Delivered at 11:30:55.
+       - The health check is agent plus monitor script. It was `[SILENT]` on its first ok run, and later runs were suppressed with no model call. Problem and recovery replies were checked with a temporary local job, then removed.
      - Claude stopped the user's own local `npm run dev:test`, wrongly believing it needed a restart for the new key. It had already reloaded `.env`. A new local test server runs from Claude's session.
