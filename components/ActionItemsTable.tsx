@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Chip } from "./Chips";
 import { ITEM_STATUSES, type ItemStatus } from "@/lib/types";
 
@@ -25,7 +26,12 @@ export default function ActionItemsTable({ items, showCase = true }: { items: It
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function setStatus(id: string, status: ItemStatus) {
+  /** Short label for toasts: the table shows actions, not item IDs. */
+  const shortAction = (text: string) => (text.length > 70 ? `${text.slice(0, 67).trimEnd()}…` : text);
+
+  async function setStatus(id: string, status: ItemStatus, undoOf?: ItemStatus) {
+    const item = items.find((i) => i.id === id);
+    const previous = item?.status;
     setBusy(id);
     setError(null);
     const res = await fetch(`/api/action-items/${id}`, {
@@ -35,7 +41,26 @@ export default function ActionItemsTable({ items, showCase = true }: { items: It
     });
     const data = await res.json().catch(() => ({}));
     setBusy(null);
-    if (!res.ok) setError(data.error ?? "Could not update the status.");
+    if (!res.ok) {
+      const message = data.error ?? "Could not update the status.";
+      // Inline message stays as the durable record; the toast makes sure it is noticed even if the table top is off-screen.
+      setError(message);
+      toast.error("Status not changed", { id: `status-${id}`, description: message });
+    } else if (undoOf) {
+      // Own id: Sonner closes the toast whose Undo was clicked, and a toast reusing that id would be dropped with it.
+      toast.success(`Back to ${status}`, { id: `undo-${id}`, description: item ? shortAction(item.action) : undefined });
+    } else {
+      // One toast per item (same id): a second quick change replaces it instead of stacking.
+      toast.success(`Marked ${status}`, {
+        id: `status-${id}`,
+        description: item ? shortAction(item.action) : undefined,
+        duration: 8000,
+        action:
+          previous && previous !== status
+            ? { label: "Undo", onClick: () => void setStatus(id, previous, status) }
+            : undefined,
+      });
+    }
     router.refresh();
   }
 

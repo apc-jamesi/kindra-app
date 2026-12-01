@@ -1,4 +1,10 @@
 @import "tailwindcss";
+/* shadcn/ui (docs/adr/0005): animations and data-state variants only; neither file restyles existing elements. */
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Kindra is light-only: shadcn's `dark:` classes apply only under a .dark class, which Kindra never sets. */
+@custom-variant dark (&:is(.dark *));
 
 /*
  * APC Campaign Brand Book 2026.
@@ -36,6 +42,54 @@
 
 :root {
   color-scheme: light;
+
+  /*
+   * shadcn/ui semantic colours, mapped to the APC tokens above (literal values, so they never depend on whether
+   * Tailwind emits a theme variable). Deliberately NOT added from `shadcn init`: its global base layer
+   * (border, outline, background and font on every element), its radius scale (it would change every
+   * rounded-* in Kindra), its fonts (Geist) and its dark, chart and sidebar palettes.
+   */
+  --background: #f4f5f7; /* canvas */
+  --foreground: #262d6b; /* ink */
+  --card: #ffffff;
+  --card-foreground: #262d6b;
+  --popover: #ffffff;
+  --popover-foreground: #262d6b;
+  --primary: #35428c; /* brand */
+  --primary-foreground: #ffffff;
+  --secondary: #f4f5f7;
+  --secondary-foreground: #262d6b;
+  --muted: #f4f5f7;
+  --muted-foreground: #58595b; /* charcoal */
+  --accent: #f4f5f7;
+  --accent-foreground: #262d6b;
+  --destructive: #9a3d2a; /* late-text */
+  --border: #cdcdd3; /* line */
+  --input: #cdcdd3;
+  --ring: #deac4b; /* gold */
+  --radius: 0.375rem; /* Kindra's rounded-md */
+}
+
+/* shadcn/ui tokens as Tailwind colours (bg-popover, border-input, ring-ring, …). Fonts and radius stay Kindra's. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
 body {

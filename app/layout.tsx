@@ -4,6 +4,7 @@ import "@fontsource-variable/raleway";
 import Image from "next/image";
 import Link from "next/link";
 import { signOut } from "@/auth";
+import { Toaster } from "@/components/ui/sonner";
 import { navCounts } from "@/lib/alertViews";
 import { config } from "@/lib/config";
 import { signedInUser } from "@/lib/session";
@@ -90,6 +91,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </header>
 
         <main className="mx-auto max-w-7xl px-4 py-8">{children}</main>
+        {/* One toast stack for the whole app (shadcn/ui Sonner, docs/adr/0005). Polite announcements, Alt+T to reach it. */}
+        <Toaster position="bottom-right" closeButton visibleToasts={3} />
 
         <footer className="mt-8 bg-ink text-white">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-6">
