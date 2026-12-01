@@ -71,7 +71,9 @@ serve({
       name: "list_due_items",
       description:
         "List the adviser's open follow-ups (action items) from Kindra, oldest due date first. Read-only. " +
-        "bucket: due = overdue + due today (default), overdue, today, week = due in the next 7 days, all_open. " +
+        "bucket: due = overdue + due today (default; use it for \"what's due\", \"what's due today\", \"what do I have\"), " +
+        "overdue, today = due today only and NOT overdue (only when the adviser explicitly excludes overdue items), " +
+        "week = due in the next 7 days, all_open. " +
         "Items are references only (item ID, case, section); student names are removed by Kindra.",
       inputSchema: {
         type: "object",
