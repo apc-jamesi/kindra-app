@@ -74,17 +74,36 @@ test("the WAV header describes 16 kHz mono 16-bit PCM", () => {
   assert.equal(wav.length, 50);
 });
 
-test("transcript text is laid out as paragraphs, breaking after questions", () => {
+test("text without line breaks is laid out as paragraphs, breaking after questions", () => {
   const t = toTranscript([
-    "Good afternoon. I noticed you missed three deadlines this month. Is something going on?",
-    " Yes, ma'am. I help at my aunt's store after class. ",
+    "Good afternoon. I noticed you missed three deadlines this month. Is something going on? Yes, ma'am. I help at my aunt's store after class.",
     "",
     "Okay. Can you finish the worksheets by Friday? Yes, I can.",
   ]);
   assert.deepEqual(t.split("\n"), [
     "Good afternoon. I noticed you missed three deadlines this month. Is something going on?",
-    "Yes, ma'am. I help at my aunt's store after class. Okay. Can you finish the worksheets by Friday?",
+    "Yes, ma'am. I help at my aunt's store after class.",
+    "Okay. Can you finish the worksheets by Friday?",
     "Yes, I can.",
+  ]);
+});
+
+test("the transcriber's own turn breaks are kept, one paragraph per turn", () => {
+  const t = toTranscript([
+    "Good afternoon. How have you been this week?\n\nI'm okay, ma'am. A little tired.\n\nI noticed you missed three deadlines. Is something going on?",
+  ]);
+  assert.deepEqual(t.split("\n"), [
+    "Good afternoon. How have you been this week?",
+    "I'm okay, ma'am. A little tired.",
+    "I noticed you missed three deadlines. Is something going on?",
+  ]);
+});
+
+test("a sentence cut at a part boundary is joined back together", () => {
+  const t = toTranscript(["I have been helping at my aunt's store after class, so I get home", "late and I can't finish my worksheets.\n\nI see."]);
+  assert.deepEqual(t.split("\n"), [
+    "I have been helping at my aunt's store after class, so I get home late and I can't finish my worksheets.",
+    "I see.",
   ]);
 });
 

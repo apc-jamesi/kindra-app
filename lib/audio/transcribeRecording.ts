@@ -1,4 +1,6 @@
+import { isMp4, Mp4Error, openMp4Audio, type Reader } from "./mp4";
 import {
+  Downsampler,
   encodeWav,
   formatDuration,
   isSilent,
@@ -10,7 +12,9 @@ import {
   toTranscript,
 } from "./parts";
 
-export type Progress = { phase: "reading" } | { phase: "transcribing"; done: number; total: number; seconds: number };
+export type Progress =
+  | { phase: "reading"; video?: boolean; fraction?: number }
+  | { phase: "transcribing"; done: number; total: number; seconds: number };
 
 /** Finished parts, kept by the caller so pressing Transcribe again continues where a failed run stopped. */
 export type PartCache = { key: string; texts: Map<number, string> };
@@ -23,20 +27,102 @@ export const recordingKey = (f: File) => `${f.name}|${f.size}|${f.lastModified}`
 
 class StopError extends Error {}
 
+const tooLong = (seconds: number) =>
+  new StopError(
+    `The recording is ${formatDuration(seconds)} long. Kindra handles up to ${formatDuration(MAX_RECORDING_SECONDS)}; split it into shorter files.`,
+  );
+
+/**
+ * MP4, M4A and MOV: read only the sound track, in pieces, and decode it with WebCodecs. A phone video of several GB
+ * never has to fit in memory; only the 16 kHz speech audio is kept (about 115 MB for an hour).
+ * Returns null when this path can't be used here (not an MP4, no WebCodecs, or a sound format the browser can't
+ * decode), so the caller can fall back to decoding the whole file.
+ */
+async function decodeMp4(
+  file: File,
+  signal: AbortSignal,
+  onFraction: (f: number) => void,
+): Promise<{ samples: Int16Array; seconds: number } | null> {
+  const read: Reader = async (offset, length) => new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
+  if (!(await isMp4(read))) return null;
+  let audio;
+  try {
+    audio = await openMp4Audio(read, file.size);
+  } catch (err) {
+    if (err instanceof Mp4Error && err.code === "no-audio") throw new StopError("This video has no sound track, so there is nothing to transcribe.");
+    return null;
+  }
+  if (audio.durationSeconds > MAX_RECORDING_SECONDS + 1) throw tooLong(audio.durationSeconds);
+  if (typeof AudioDecoder === "undefined") return null;
+  const config: AudioDecoderConfig = {
+    codec: audio.codec,
+    sampleRate: audio.sampleRate,
+    numberOfChannels: audio.channels,
+    description: audio.description,
+  };
+  if (!(await AudioDecoder.isConfigSupported(config).catch(() => ({ supported: false }))).supported) return null;
+
+  const out = new Downsampler(PART_RATE);
+  let failure: unknown = null;
+  const decoder = new AudioDecoder({
+    output: (data) => {
+      try {
+        const channels = Array.from({ length: data.numberOfChannels }, (_, c) => {
+          const plane = new Float32Array(data.numberOfFrames);
+          data.copyTo(plane, { planeIndex: c, format: "f32-planar" });
+          return plane;
+        });
+        out.push(channels, data.sampleRate);
+      } catch (err) {
+        failure = err;
+      } finally {
+        data.close();
+      }
+    },
+    error: (err) => {
+      failure = err;
+    },
+  });
+  decoder.configure(config);
+  let readBytes = 0;
+  let lastReport = 0;
+  try {
+    for await (const f of audio.frames()) {
+      if (signal.aborted) throw signal.reason;
+      if (failure) break;
+      decoder.decode(new EncodedAudioChunk({ type: "key", timestamp: Math.round(f.seconds * 1e6), data: f.data }));
+      readBytes += f.bytes;
+      if (readBytes - lastReport > audio.audioBytes / 100) {
+        lastReport = readBytes;
+        onFraction(readBytes / audio.audioBytes);
+      }
+      // Keep the decoder's queue short so encoded frames don't pile up in memory.
+      if (decoder.decodeQueueSize > 64) await new Promise((r) => decoder.addEventListener("dequeue", r, { once: true }));
+    }
+    if (!failure) await decoder.flush();
+  } finally {
+    if (decoder.state !== "closed") decoder.close();
+  }
+  if (signal.aborted) throw signal.reason;
+  if (failure) throw new StopError("The sound in this file couldn't be decoded. Export it as MP4 (AAC) or M4A and try again.");
+  return { samples: out.finish(), seconds: audio.durationSeconds };
+}
+
 /** Decode any format the browser can play, straight to 16 kHz (decodeAudioData resamples to the context's rate). */
 async function decode(file: File): Promise<{ samples: Int16Array; seconds: number }> {
+  if (file.size > MAX_RECORDING_BYTES) {
+    throw new StopError(
+      "The file is larger than 500 MB. Use MP4, M4A or MOV (read in pieces at any size), or split the recording into shorter files.",
+    );
+  }
   const ctx = new OfflineAudioContext({ numberOfChannels: 1, length: 1, sampleRate: PART_RATE });
   let buffer: AudioBuffer;
   try {
     buffer = await ctx.decodeAudioData(await file.arrayBuffer());
   } catch {
-    throw new StopError("This browser couldn't read the recording. Try an MP3, M4A or WAV file.");
+    throw new StopError("This browser couldn't read the recording. Try an MP3, M4A, MP4 or WAV file.");
   }
-  if (buffer.duration > MAX_RECORDING_SECONDS) {
-    throw new StopError(
-      `The recording is ${formatDuration(buffer.duration)} long. Kindra handles up to ${formatDuration(MAX_RECORDING_SECONDS)}; split it into shorter files.`,
-    );
-  }
+  if (buffer.duration > MAX_RECORDING_SECONDS) throw tooLong(buffer.duration);
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
   return { samples: mixToMono(channels), seconds: buffer.duration };
 }
@@ -80,15 +166,15 @@ export async function transcribeRecording(
   file: File,
   { signal, onProgress, cache }: { signal: AbortSignal; onProgress: (p: Progress) => void; cache: PartCache },
 ): Promise<string> {
-  if (file.size > MAX_RECORDING_BYTES) {
-    throw new StopError("The file is larger than 500 MB. Save the recording as MP3 or M4A, or split it into shorter files.");
-  }
   if (cache.key !== recordingKey(file)) {
     cache.key = recordingKey(file);
     cache.texts.clear();
   }
-  onProgress({ phase: "reading" });
-  const { samples, seconds } = await decode(file);
+  const video = file.type.startsWith("video/") || /\.(mp4|mov|m4v)$/i.test(file.name);
+  onProgress({ phase: "reading", video });
+  const decoded =
+    (await decodeMp4(file, signal, (fraction) => onProgress({ phase: "reading", video, fraction }))) ?? (await decode(file));
+  const { samples, seconds } = decoded;
   if (signal.aborted) throw signal.reason;
   const parts = planParts(samples, PART_RATE);
   const total = parts.length;
