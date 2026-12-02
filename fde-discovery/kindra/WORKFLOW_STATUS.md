@@ -140,3 +140,16 @@
      - A persistent keyboard and a chat-only Menu, installed for the owner's chat only (`telegram_buttons.mjs`).
      - Configs backed up (`config.yaml.before-quick-commands`, `profiles\kindra\config.yaml.before-buttons`); gateway restarted 16:49 with no config warnings.
      - Checked: the list script against live Kindra (`due`, `open`). The taps in Telegram are the owner's to try.
+   - 2026-12-02 `feature`: **per-person Telegram bot**, at the owner's request. Mapping: owner = adviser-a, groupmate who chatted on 1 Dec = adviser-b, the other groupmate = counselor; digests for everyone.
+     - Kindra: `KINDRA_TELEGRAM_USERS` plus the `X-Kindra-Telegram-User` header in `agentAccess`; `test:agent` 17/17, `test:mcp` 11/11.
+     - Hermes:
+       - the `kindra` plugin is installed and enabled;
+       - the MCP server is off for the bot;
+       - the toolsets use `kindra`;
+       - approve and deny are allowed for groupmates;
+       - the global quick commands were removed;
+       - SOUL updated;
+       - gateway restarted 17:12.
+       Backups: `config.yaml.before-per-user` in both homes.
+     - CLI check: the plugin's `list_due_items` answered from live Kindra.
+     - Pending: deploy, the real `KINDRA_TELEGRAM_USERS` on Vercel, digest jobs for the groupmates, and the counselor's first `/start` (then their buttons).

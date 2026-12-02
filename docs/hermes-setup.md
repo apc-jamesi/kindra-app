@@ -156,6 +156,20 @@ The Telegram bot (`kindra` profile) talks to the live site. The evals (`kindra-e
 - **Check:** the gateway log shows "telegram connected (profile: kindra)" and "Cron scheduler will tick 3 profile(s)".
 - Re-running `hermes gateway install` writes the old launcher again, so reapply the fix after it.
 
+## Per-person bot: each Telegram user is their own Kindra user (2026-12-02)
+
+The bot no longer acts for one adviser. A small Hermes plugin passes each sender's Telegram ID (as verified by Hermes) to Kindra, and Kindra maps it to a Kindra user (ADR 0004 addendum).
+
+1. **Kindra (Vercel, production):** set `KINDRA_TELEGRAM_USERS` to `<telegram id>=adviser-a,<telegram id>=adviser-b,<telegram id>=counselor`, then redeploy. Never commit real IDs.
+2. **Plugin:** copy `docs/hermes/plugin/kindra/` to `%LOCALAPPDATA%\hermes\profiles\kindra\plugins\kindra\`, then run `hermes -p kindra plugins enable kindra`.
+3. **Bot profile `config.yaml`:**
+   - `platform_toolsets` uses `kindra` instead of `kindra-followups` (telegram: `kindra` and `clarify`);
+   - `mcp_servers.kindra-followups.enabled: false`, or the old single-adviser tools stay available;
+   - add `approve` and `deny` to `user_allowed_commands`, so each person can approve their own changes.
+4. Remove the global `quick_commands` from the default profile: the plugin's `/due`, `/week`, `/overdue` and `/open` are per sender.
+5. Restart the gateway. Each person sends **/new** once.
+6. **Digests:** one Kindra morning digest job per person, each delivering to that person's private chat. The plugin runs each job as the chat it delivers to.
+
 ## Buttons and quick commands (2026-12-02)
 
 The bot's chat has a button keyboard and its own Menu, so advisers rarely need to type.

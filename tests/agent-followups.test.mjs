@@ -23,12 +23,19 @@ assert.ok(process.env.DATABASE_URL, "DATABASE_URL must point at the local Postgr
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
 const q = async (sql, values) => (await db.query(sql, values)).rows;
 
-const call = (path, { token = TOKEN, method = "GET", body } = {}) =>
+const call = (path, { token = TOKEN, method = "GET", body, tg } = {}) =>
   fetch(`${BASE}${path}`, {
     method,
-    headers: { ...(token !== null && { authorization: `Bearer ${token}` }), ...(body && { "content-type": "application/json" }) },
+    headers: {
+      ...(token !== null && { authorization: `Bearer ${token}` }),
+      ...(body && { "content-type": "application/json" }),
+      ...(tg !== undefined && { "x-kindra-telegram-user": tg }),
+    },
     body: body && JSON.stringify(body),
   });
+
+// Fake Telegram IDs from the test-only KINDRA_TELEGRAM_USERS in .env (the real mapping lives on Vercel).
+const TG = { adviserA: "9000000001", adviserB: "9000000002", counselor: "9000000003" };
 
 const manilaToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -204,5 +211,57 @@ describe("PATCH /api/agent/v1/followups/{id} (AC3, AC4 server side, AC8)", () =>
 
     const again = await call("/api/agent/v1/followups/A-1011", { method: "PATCH", body: { status: "Done" } });
     assert.equal((await again.json()).changed, false);
+  });
+});
+
+describe("per-Telegram-user access (X-Kindra-Telegram-User)", () => {
+  let original1021;
+  before(async () => {
+    assert.match(process.env.KINDRA_TELEGRAM_USERS ?? "", /9000000002=adviser-b/, "add the test-only KINDRA_TELEGRAM_USERS line to .env");
+    [original1021] = await q("select status, updated_at, updated_by from action_items where id = 'A-1021'");
+  });
+  after(() =>
+    q("update action_items set status = $2, updated_at = $3, updated_by = $4 where id = $1", ["A-1021", original1021.status, original1021.updated_at, original1021.updated_by]),
+  );
+
+  const sectionsOf = async (tg) => {
+    const body = await (await call("/api/agent/v1/followups?bucket=all_open", { tg })).json();
+    return new Set(body.items.map((i) => i.section));
+  };
+
+  test("Adviser B's Telegram sees only 12-ABM; Adviser A's sees only 11-STEM A", async () => {
+    assert.deepEqual([...(await sectionsOf(TG.adviserB))], ["12-ABM"]);
+    assert.deepEqual([...(await sectionsOf(TG.adviserA))], ["11-STEM A"]);
+  });
+
+  test("the counselor's Telegram sees every section", async () => {
+    const sections = await sectionsOf(TG.counselor);
+    for (const s of ["11-STEM A", "12-ABM", "12-HUMSS"]) assert.ok(sections.has(s), `counselor should see ${s}`);
+  });
+
+  test("Adviser B can't change Adviser A's item (403), but can change their own, audited under their name", async () => {
+    assert.equal((await call("/api/agent/v1/followups/A-1011", { method: "PATCH", body: { status: "Done" }, tg: TG.adviserB })).status, 403);
+    const res = await call("/api/agent/v1/followups/A-1021", { method: "PATCH", body: { status: "In progress" }, tg: TG.adviserB });
+    assert.equal(res.status, 200, await res.clone().text());
+    const [row] = await q("select status, updated_by from action_items where id = 'A-1021'");
+    assert.deepEqual(row, { status: "In progress", updated_by: "Hermes agent for Mr. Carlo Tan" });
+  });
+
+  test("the counselor can change any student's item, as in the app", async () => {
+    const res = await call("/api/agent/v1/followups/A-1021", { method: "PATCH", body: { status: "Done" }, tg: TG.counselor });
+    assert.equal(res.status, 200);
+    assert.equal((await q("select updated_by from action_items where id = 'A-1021'"))[0].updated_by, "Hermes agent for Ms. Liza Cruz, RGC");
+  });
+
+  test("an unlinked or malformed Telegram ID is refused (403) and the list stays closed", async () => {
+    for (const tg of ["9999999999", "not-a-number", "9000000002,9000000003"]) {
+      const res = await call("/api/agent/v1/followups", { tg });
+      assert.equal(res.status, 403, tg);
+      assert.match((await res.json()).error, /isn't linked/);
+    }
+  });
+
+  test("a wrong key is still 401 even with a linked Telegram ID", async () => {
+    assert.equal((await call("/api/agent/v1/followups", { token: "x".repeat(TOKEN.length), tg: TG.counselor })).status, 401);
   });
 });
