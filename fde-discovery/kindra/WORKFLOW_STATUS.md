@@ -109,4 +109,4 @@
      - `npm run test:audio`: 20/20.
      - Frames identical to ffmpeg's packet MD5s for six files, including a 1-hour 1.75 GB video (155,041 frames).
      - Headless Edge on a test page serving the same modules: the 1-hour video's sound read in 13.8 s, 31 parts under 3.9 MB; the decoded MP4 part transcribed word for word via local `/api/transcribe`.
-     - Not yet checked in the Kindra wizard itself: the owner's dev server stopped rebuilding at 10:20 and is still serving the older upload code. It needs a restart.
+     - After the owner restarted the dev server: the Kindra wizard with the 1-hour 1.75 GB MP4 (placeholder transcription) took the sound out in about 11 s with WebCodecs (no fallback), and sent 31 parts (largest 3,839,244 bytes, all HTTP 200) in 28 s in total. Merged at the owner's request.
