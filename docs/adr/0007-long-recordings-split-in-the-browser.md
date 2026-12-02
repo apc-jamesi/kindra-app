@@ -58,3 +58,18 @@
       - 1-hour 720p MP4 (1.75 GB): 13.8 s.
     - The decoded part of the MP4 transcribed word for word through Kindra's `/api/transcribe`.
   - Transcript layout: when the transcriber already starts a new paragraph at each change of speaker, those breaks are kept, so source links follow turns. A sentence cut at a part boundary is joined back together.
+- **Addendum: voice notes (2026-12-02).** The owner asked for a way to just speak about what happened instead of typing, like a voice input.
+  - The recording tab ("Record or upload") now starts with **Record your voice**. `components/VoiceRecorder.tsx` records with the browser's `MediaRecorder`: Opus in WebM on Chrome, Edge and Firefox; AAC in MP4 on Safari.
+  - While recording it shows a timer and a live level meter, with Pause, **Stop and transcribe**, and Discard. It stops by itself at the 90-minute limit.
+  - Stopping hands the recording to the same pipeline as an upload: decode, 2-minute parts, transcription.
+  - The transcriber is told it is an adviser dictating notes, which gives it better context than "a conversation".
+  - A second voice note is added after the first, so an adviser can talk in several goes. The last note can be played back.
+  - The audio stays in the browser's memory: it is never uploaded whole or stored. The microphone is released when recording stops or the page is left.
+  - A blocked or missing microphone shows a clear message, and the upload option stays available.
+  - Verified in headless Edge with a fake microphone playing a fictional WAV:
+    - the recording starts and the level meter reacts;
+    - Pause freezes the timer and Resume continues it;
+    - Stop transcribed a 16-second note in about 3 s;
+    - a second note was appended;
+    - playback is offered;
+    - simulated blocked (`NotAllowedError`) and missing (`NotFoundError`) microphones show their messages, and Record stays usable.

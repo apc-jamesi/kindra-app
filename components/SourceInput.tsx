@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import DraftingProgress from "./DraftingProgress";
+import VoiceRecorder from "./VoiceRecorder";
 import { formatDuration, MAX_RECORDING_SECONDS } from "@/lib/audio/parts";
 import { transcribeRecording, type PartCache, type Progress, type RecordingKind } from "@/lib/audio/transcribeRecording";
 import type { SourceType } from "@/lib/types";
@@ -42,6 +43,8 @@ export default function SourceInput({ kind, samples, aiMode, initialNotes = "", 
   const [progress, setProgress] = useState<Progress | null>(null);
   const [transcribing, setTranscribing] = useState(false);
   const [transcribedNote, setTranscribedNote] = useState<string | null>(null);
+  /** Playback of the last voice note; an object URL in this browser only. */
+  const [voiceUrl, setVoiceUrl] = useState<string | null>(null);
   const partCache = useRef<PartCache>({ key: "", texts: new Map() });
   const abortRef = useRef<AbortController | null>(null);
 
@@ -50,8 +53,12 @@ export default function SourceInput({ kind, samples, aiMode, initialNotes = "", 
   const busy = locked || transcribing;
   const meeting = kind === "meeting";
 
-  async function transcribe() {
-    if (!audio) return;
+  /**
+   * Transcribes an uploaded file, or a voice note just recorded. A voice note is added after any transcript already
+   * there, so an adviser can record in several goes ("and another thing…").
+   */
+  async function transcribe(file: File | null = audio, voiceNote = false) {
+    if (!file) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setTranscribing(true);
@@ -59,17 +66,22 @@ export default function SourceInput({ kind, samples, aiMode, initialNotes = "", 
     setTranscribedNote(null);
     try {
       let seconds = 0;
-      const result = await transcribeRecording(audio, {
+      const result = await transcribeRecording(file, {
         signal: controller.signal,
         cache: partCache.current,
         kind,
+        dictation: voiceNote,
         onProgress: (p) => {
           if (p.phase === "transcribing") seconds = p.seconds;
           setProgress(p);
         },
       });
-      setTranscript(result);
-      setTranscribedNote(result ? `Transcribed ${formatDuration(seconds)} of audio.` : "No speech was found in this recording.");
+      setTranscript((t) => (voiceNote && t?.trim() && result ? `${t.trimEnd()}\n${result}` : result || (voiceNote ? t ?? "" : result)));
+      setTranscribedNote(
+        result
+          ? `Transcribed ${formatDuration(seconds)} of ${voiceNote ? "your voice note" : "audio"}.${voiceNote ? " Record again to add more." : ""}`
+          : "No speech was found in this recording.",
+      );
     } catch (err) {
       if (controller.signal.aborted) {
         setError("Transcription stopped. Parts already done are kept; Transcribe continues from there.");
@@ -90,7 +102,7 @@ export default function SourceInput({ kind, samples, aiMode, initialNotes = "", 
         {(
           [
             ["written", "Written notes"],
-            ["audio", "Upload recording"],
+            ["audio", "Record or upload"],
             ["sample", "Sample transcripts"],
           ] as const
         ).map(([t, label]) => (
@@ -149,6 +161,30 @@ export default function SourceInput({ kind, samples, aiMode, initialNotes = "", 
 
       {tab === "audio" && (
         <div className="space-y-4">
+          <div className="space-y-2">
+            <p className="label">Speak instead of typing</p>
+            <VoiceRecorder
+              disabled={busy}
+              onRecorded={(file) => {
+                setVoiceUrl((old) => {
+                  if (old) URL.revokeObjectURL(old);
+                  return URL.createObjectURL(file);
+                });
+                void transcribe(file, true);
+              }}
+            />
+            {voiceUrl && !transcribing && (
+              <div className="flex flex-wrap items-center gap-3 text-xs text-charcoal">
+                <span>Your last voice note (stays in this browser):</span>
+                <audio controls src={voiceUrl} className="h-8 max-w-full" aria-label="Play back your last voice note" />
+              </div>
+            )}
+          </div>
+          <div className="flex items-center gap-3 text-xs text-charcoal" aria-hidden>
+            <span className="h-px flex-1 bg-line" />
+            or upload a file
+            <span className="h-px flex-1 bg-line" />
+          </div>
           <div>
             <label className="label" htmlFor="audio">
               Recording or video (MP4, MOV, M4A, MP3, WAV · up to {formatDuration(MAX_RECORDING_SECONDS)} · never stored)
@@ -167,7 +203,7 @@ export default function SourceInput({ kind, samples, aiMode, initialNotes = "", 
                   setError(null);
                 }}
               />
-              <button type="button" className="btn-ghost" aria-busy={transcribing} disabled={!audio || busy} onClick={transcribe}>
+              <button type="button" className="btn-ghost" aria-busy={transcribing} disabled={!audio || busy} onClick={() => void transcribe(audio)}>
                 {transcribing ? "Transcribing…" : "Transcribe"}
               </button>
             </div>

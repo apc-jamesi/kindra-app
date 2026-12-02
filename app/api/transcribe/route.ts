@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   }
   try {
     const kind = form?.get("kind") === "meeting" ? "meeting" : "conference";
-    return NextResponse.json({ text: await transcribeWithOpenAI(file, kind) });
+    return NextResponse.json({ text: await transcribeWithOpenAI(file, kind, form?.get("dictation") === "1") });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     return NextResponse.json({ error: `Transcription failed: ${message}` }, { status: 502 });

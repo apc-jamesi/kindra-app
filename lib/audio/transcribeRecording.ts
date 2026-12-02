@@ -130,12 +130,13 @@ async function decode(file: File): Promise<{ samples: Int16Array; seconds: numbe
 /** What is being recorded; it tunes the transcriber's hint (who is speaking, in what setting). */
 export type RecordingKind = "conference" | "meeting";
 
-async function sendPart(wav: Uint8Array<ArrayBuffer>, index: number, signal: AbortSignal, kind: RecordingKind): Promise<string> {
+async function sendPart(wav: Uint8Array<ArrayBuffer>, index: number, signal: AbortSignal, kind: RecordingKind, dictation: boolean): Promise<string> {
   let lastError = "Transcription failed.";
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     const body = new FormData();
     body.append("audio", new Blob([wav], { type: "audio/wav" }), `part-${index + 1}.wav`);
     body.append("kind", kind);
+    if (dictation) body.append("dictation", "1");
     let res: Response;
     try {
       res = await fetch("/api/transcribe", { method: "POST", body, signal });
@@ -173,7 +174,15 @@ export async function transcribeRecording(
     onProgress,
     cache,
     kind = "conference",
-  }: { signal: AbortSignal; onProgress: (p: Progress) => void; cache: PartCache; kind?: RecordingKind },
+    dictation = false,
+  }: {
+    signal: AbortSignal;
+    onProgress: (p: Progress) => void;
+    cache: PartCache;
+    kind?: RecordingKind;
+    /** One adviser speaking their notes (a voice note), rather than a recorded conversation. */
+    dictation?: boolean;
+  },
 ): Promise<string> {
   if (cache.key !== recordingKey(file)) {
     cache.key = recordingKey(file);
@@ -199,7 +208,7 @@ export async function transcribeRecording(
       if (cache.texts.has(i)) continue;
       const slice = samples.subarray(parts[i][0], parts[i][1]);
       try {
-        const text = isSilent(slice, PART_RATE) ? "" : await sendPart(encodeWav(slice, PART_RATE), i, signal, kind);
+        const text = isSilent(slice, PART_RATE) ? "" : await sendPart(encodeWav(slice, PART_RATE), i, signal, kind, dictation);
         cache.texts.set(i, text);
       } catch (err) {
         failed = true;

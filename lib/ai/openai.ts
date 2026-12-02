@@ -54,9 +54,18 @@ const TRANSCRIBE_HINTS = {
   conference: "A Taglish (Tagalog and English) senior high school advisory conference between an adviser, a student and a parent.",
   meeting: "A Taglish (Tagalog and English) senior high school homeroom meeting between an adviser and the students of a section.",
 };
+const DICTATION_HINTS = {
+  conference: "A senior high school adviser dictating notes, in Taglish (Tagalog and English), about an advisory conference with a student.",
+  meeting: "A senior high school adviser dictating notes, in Taglish (Tagalog and English), about a homeroom meeting with their section.",
+};
 
 /** Transcribe in memory. The audio is never written to disk or the database. */
-export async function transcribeWithOpenAI(file: File, kind: keyof typeof TRANSCRIBE_HINTS = "conference"): Promise<string> {
-  const result = await openai().audio.transcriptions.create({ file, model: config.transcribeModel, prompt: TRANSCRIBE_HINTS[kind] });
+export async function transcribeWithOpenAI(
+  file: File,
+  kind: keyof typeof TRANSCRIBE_HINTS = "conference",
+  dictation = false,
+): Promise<string> {
+  const prompt = (dictation ? DICTATION_HINTS : TRANSCRIBE_HINTS)[kind];
+  const result = await openai().audio.transcriptions.create({ file, model: config.transcribeModel, prompt });
   return result.text;
 }
