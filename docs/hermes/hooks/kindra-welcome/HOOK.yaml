@@ -1,0 +1,4 @@
+name: kindra-welcome
+description: "Answers Telegram's /start (which Hermes otherwise ignores) with a Kindra welcome, and gives a linked person their buttons and menu."
+events:
+  - command:start
