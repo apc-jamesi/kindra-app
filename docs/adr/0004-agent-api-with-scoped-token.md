@@ -18,3 +18,14 @@
   - Anyone holding the token can do what the adviser could do to their own open follow-ups' status, and nothing else. Revoke by changing `KINDRA_AGENT_TOKEN`.
   - Redaction covers roster names and phone patterns. A name that is not on the roster (for example a teacher's) can still pass through. The DPO review items in the README still apply. No compliance claim.
   - Status changes from the agent trigger the same Google Sheet sync as the website. Automated tests must run against `npm run dev:test` (Sheets and Gmail off), because local and live share the section sheets.
+
+## Addendum (2026-12-02): today's date in the agent API
+
+- The Hermes agent has no clock. Asked for a summary, it wrote "as of now (Tue, Dec 1)". That was right when it was sent, but nothing stopped it from guessing a date.
+- `GET /api/agent/v1/followups` now also returns:
+  - `today` (Manila date);
+  - `todayLabel` (e.g. "Wednesday, December 2, 2026");
+  - `timezone`;
+  - a `dueLabel` per item (e.g. "Fri, Nov 27, 2026 · overdue by 5 days").
+- `docs/hermes/SOUL.md` rule 6 tells the agent to use these and never to work out dates or weekdays itself; the digest prompt opens with the `todayLabel`.
+- Contract: `docs/openapi/agent-v1.yaml`. Test: `npm run test:agent` (10/10).

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import EmptyState from "@/components/EmptyState";
@@ -15,6 +15,8 @@ export interface ItemRow {
   action: string;
   owner: string;
   dueLabel: string;
+  /** The due date itself (YYYY-MM-DD), or null when none was set ("this week", "not stated"). */
+  dueDate: string | null;
   status: ItemStatus;
   overdueDays: number | null;
   updatedLabel: string;
@@ -23,6 +25,90 @@ export interface ItemRow {
   studentName?: string;
   /** Where the case column links (default: the case report). Meeting follow-ups link to their meeting. */
   caseHref?: string;
+}
+
+/** "Dec 8, 2026" for a calendar date. */
+const dayLabel = (d: string) =>
+  new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+
+/**
+ * The due date with a small editor: items agreed as "this week" or with no deadline get a real date, so they show as
+ * due and overdue. Enter saves, Escape cancels.
+ */
+function DueCell({ it, disabled, onSave }: { it: ItemRow; disabled: boolean; onSave: (dueDate: string | null) => Promise<boolean> }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(it.dueDate ?? "");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (editing) inputRef.current?.focus();
+  }, [editing]);
+
+  const close = () => {
+    setEditing(false);
+    requestAnimationFrame(() => buttonRef.current?.focus());
+  };
+  const save = async (next: string | null) => {
+    if (next === it.dueDate) return close();
+    if (await onSave(next)) setEditing(false);
+  };
+
+  if (!editing) {
+    return (
+      <span className="inline-flex flex-wrap items-baseline gap-x-2">
+        <span className={it.dueDate ? "tabular-nums" : "text-charcoal"}>{it.dueLabel}</span>
+        <button
+          ref={buttonRef}
+          type="button"
+          disabled={disabled}
+          className={`text-xs font-semibold underline-offset-4 hover:underline disabled:opacity-50 ${it.dueDate ? "text-brand" : "text-warn-text"}`}
+          aria-label={`${it.dueDate ? "Change" : "Set"} the due date of: ${it.action}`}
+          onClick={() => {
+            setValue(it.dueDate ?? "");
+            setEditing(true);
+          }}
+        >
+          {it.dueDate ? "Change" : "Set date"}
+        </button>
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className="animate-unfold inline-flex flex-wrap items-center gap-2"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          close();
+        }
+        if (e.key === "Enter" && value) {
+          e.preventDefault();
+          void save(value);
+        }
+      }}
+    >
+      <input
+        ref={inputRef}
+        type="date"
+        className="field w-auto py-1"
+        value={value}
+        aria-label={`Due date of: ${it.action}`}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <button type="button" className="btn-primary px-3 py-1 text-xs" disabled={!value || disabled} aria-busy={disabled} onClick={() => void save(value)}>
+        Save
+      </button>
+      {it.dueDate && (
+        <button type="button" className="text-xs font-semibold text-late-text hover:underline" disabled={disabled} onClick={() => void save(null)}>
+          Clear
+        </button>
+      )}
+      <button type="button" className="text-xs font-semibold text-charcoal hover:underline" onClick={close}>
+        Cancel
+      </button>
+    </span>
+  );
 }
 
 export default function ActionItemsTable({
@@ -85,6 +171,47 @@ export default function ActionItemsTable({
       });
     }
     router.refresh();
+  }
+
+  /** Sets or clears a due date. Returns true when saved. A toast offers Undo, like status changes. */
+  async function setDue(id: string, dueDate: string | null, undoOf?: string | null): Promise<boolean> {
+    const item = items.find((i) => i.id === id);
+    const previous = item?.dueDate ?? null;
+    setBusy(id);
+    setError(null);
+    try {
+      const res = await fetch(`${endpoint}/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dueDate }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const message = data.error ?? "Could not change the due date.";
+        setError(message);
+        toast.error("Due date not changed", { id: `due-${id}`, description: message });
+        return false;
+      }
+      flash(id);
+      const title = dueDate ? `Due ${dayLabel(dueDate)}` : "Due date cleared";
+      if (undoOf !== undefined) {
+        toast.success(title, { id: `due-undo-${id}`, description: item ? shortAction(item.action) : undefined });
+      } else {
+        toast.success(title, {
+          id: `due-${id}`,
+          description: item ? shortAction(item.action) : undefined,
+          duration: 8000,
+          action: { label: "Undo", onClick: () => void setDue(id, previous, dueDate) },
+        });
+      }
+      router.refresh();
+      return true;
+    } catch {
+      setError("The connection dropped. The due date was not changed.");
+      return false;
+    } finally {
+      setBusy(null);
+    }
   }
 
   if (!items.length) return <EmptyState title="No action items." hint="Nothing waiting here." />;
@@ -150,7 +277,9 @@ export default function ActionItemsTable({
                 </>
               )}
               {it.owner ? <span className="text-ink">{it.owner}</span> : <Badge variant="late">Unassigned</Badge>}
-              {" · "}Due <span className="tabular-nums text-ink">{it.dueLabel}</span>
+            </p>
+            <p className="text-xs text-charcoal">
+              Due <span className="text-ink"><DueCell it={it} disabled={busy === it.id} onSave={(d) => setDue(it.id, d)} /></span>
             </p>
             <div className="flex items-center justify-between gap-3">
               {statusSelect(it)}
@@ -188,7 +317,9 @@ export default function ActionItemsTable({
                   </td>
                 )}
                 <td className="px-3 py-2.5">{it.owner || <Badge variant="late">Unassigned</Badge>}</td>
-                <td className="whitespace-nowrap px-3 py-2.5">{it.dueLabel}</td>
+                <td className="px-3 py-2.5">
+                  <DueCell it={it} disabled={busy === it.id} onSave={(d) => setDue(it.id, d)} />
+                </td>
                 <td className="px-3 py-2.5">{statusSelect(it)}</td>
                 <td className="px-3 py-2.5">{flag(it)}</td>
               </tr>

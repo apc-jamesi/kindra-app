@@ -33,6 +33,9 @@ paths:
                 type: object
                 required: [bucket, count, items]
                 properties:
+                  today: { type: string, format: date, description: "Today in Manila (Asia/Manila), e.g. 2026-12-02. The agent has no clock: use this for dates." }
+                  todayLabel: { type: string, description: "Today in words, e.g. Wednesday, December 2, 2026" }
+                  timezone: { type: string, enum: [Asia/Manila] }
                   bucket: { type: string }
                   count: { type: integer }
                   items:
@@ -102,6 +105,7 @@ components:
         dueDate: { type: [string, "null"], format: date }
         status: { type: string, enum: [Open, In progress, Blocked] }
         bucket: { type: string, enum: [overdue, today, week, later, no_date] }
+        dueLabel: { type: string, description: "Due date in words relative to today, e.g. \"Fri, Nov 27, 2026 · overdue by 5 days\" or \"no due date\"" }
         link: { type: string, format: uri, description: Case page in Kindra (sign-in required) }
     Error:
       type: object

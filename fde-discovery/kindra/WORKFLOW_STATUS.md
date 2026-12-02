@@ -119,3 +119,9 @@
      - One fictional meeting, M-B0F090 (11-STEM A), was left in the local database for the owner to look at.
    - 2026-12-02 `feature`: voice notes (ADR 0007 addendum), added to PR #16 because they live in the shared input step. **Record your voice** in "Record or upload" records in the browser, then transcribes automatically with a dictation hint. Further notes are appended, and the last one can be played back. Verified in headless Edge with a fake microphone: record, pause and resume, stop and transcribe (16 s in about 3 s), append, and the blocked and missing microphone messages. tsc and eslint pass.
    - 2026-12-02 `feature`: edit a meeting's title and description from the Meetings list or the meeting page (ADR 0008 addendum), on `feature/edit-meetings`. Audited; citations kept; section access rules as for meetings. `test:meetings` 23/23; checked in Edge with the keyboard (Escape, Enter), the toast, the updated list and a row click.
+   - 2026-12-02 `status` then `feature` on `fix/agent-today-date`:
+     - **Due dates can be set or changed** on any follow-up (Set date / Change, toast with Undo), for items agreed as "this week" or with no deadline.
+     - **The agent API returns today's date (Manila) and a due label per item**, so the bot stops guessing dates. The owner's example "Tue, Dec 1" was from 1 Dec 12:30, so it was right at the time.
+     - Tests: `test:due` 5/5, `test:meetings` 24/24, `test:agent` 10/10, `test:mcp` 10/10; Edge checks pass.
+     - Found: **the Hermes gateway has been down since about 1 Dec 13:00**: no scheduler, so no digest on 2 Dec and no health checks. The `Hermes_Gateway` task is Ready, not running.
+     - The live `SOUL.md` and the digest prompt are to be updated after the deploy.

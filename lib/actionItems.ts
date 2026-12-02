@@ -55,7 +55,29 @@ export interface AgentFollowUp {
   dueDate: string | null;
   status: ItemStatus;
   bucket: FollowUpBucket;
+  /** Due date in words, counted from today in Manila, e.g. "Fri, Nov 27, 2026 · overdue by 5 days". */
+  dueLabel: string;
   link: string;
+}
+
+const dayMs = 24 * 60 * 60 * 1000;
+const utcDay = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10)));
+
+/** "Wednesday, December 2, 2026" for a YYYY-MM-DD date (calendar date, no time zone shift). */
+export const longDate = (ymd: string) =>
+  new Intl.DateTimeFormat("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(utcDay(ymd));
+
+/**
+ * The due date in words relative to `today` (both YYYY-MM-DD in Manila), so the agent never has to work out dates
+ * or weekdays itself: it has no clock and once guessed the wrong day.
+ */
+export function dueLabelFor(dueDate: string | null, today: string): string {
+  if (!dueDate) return "no due date";
+  const short = new Intl.DateTimeFormat("en-US", { weekday: "short", year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }).format(utcDay(dueDate));
+  const days = Math.round((utcDay(dueDate) - utcDay(today)) / dayMs);
+  const rel =
+    days === 0 ? "due today" : days === 1 ? "due tomorrow" : days > 1 ? `due in ${days} days` : days === -1 ? "overdue by 1 day" : `overdue by ${-days} days`;
+  return `${short} · ${rel}`;
 }
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -91,6 +113,7 @@ function toAgentFollowUp(item: ActionItem, student: Student, roster: Student[], 
     dueDate: item.dueDate,
     status: item.status,
     bucket: bucketOf(item, now),
+    dueLabel: dueLabelFor(item.dueDate, nowManila().date),
     link: `${appUrl()}/cases/${encodeURIComponent(item.caseId)}`,
   };
 }
@@ -128,6 +151,31 @@ export async function setItemStatus(store: Store, user: User, id: string, status
   await store.addAudit({
     actor, action: "status changed", entityType: "action_item", entityId: id, studentId: student.id,
     detail: `${item.status} → ${status} (case ${item.caseId})`,
+  });
+  syncSectionInBackground(store, student.section);
+  return { ok: true, changed: true, item: updated, student };
+}
+
+/** "Dec 8, 2026", or "No date". */
+export const shortDue = (d: string | null) =>
+  d ? new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }).format(utcDay(d)) : "No date";
+
+/**
+ * Sets or clears one item's due date if `user` may access its student. Used for items agreed with a vague or missing
+ * deadline ("next week"), which otherwise never show as due or overdue. Audited, and the section sheet is refreshed.
+ */
+export async function setItemDueDate(store: Store, user: User, id: string, dueDate: string | null, actor: string): Promise<SetStatusResult> {
+  const item = (await store.listActionItems()).find((a) => a.id === id);
+  if (!item) return { ok: false, status: 404, error: "Action item not found." };
+  const student = await store.getStudent(item.studentId);
+  if (!student || !canAccess(user, student)) {
+    return { ok: false, status: 403, error: "You can only update your own advisees' action items." };
+  }
+  if (item.dueDate === dueDate) return { ok: true, changed: false, item, student };
+  const updated = await store.updateActionItem(id, { dueDate, updatedAt: new Date().toISOString(), updatedBy: actor });
+  await store.addAudit({
+    actor, action: "due date changed", entityType: "action_item", entityId: id, studentId: student.id,
+    detail: `${shortDue(item.dueDate)} → ${shortDue(dueDate)} (case ${item.caseId})`,
   });
   syncSectionInBackground(store, student.section);
   return { ok: true, changed: true, item: updated, student };

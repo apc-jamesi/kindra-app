@@ -13,6 +13,9 @@ import type {
 
 export type NewAudit = Omit<AuditEntry, "id" | "at">;
 
+/** A change to a follow-up (student action item or meeting follow-up). */
+export type ItemPatch = Partial<Pick<ActionItem, "status" | "dueDate">> & Pick<ActionItem, "updatedAt" | "updatedBy">;
+
 export interface Store {
   listStudents(): Promise<Student[]>;
   getStudent(id: string): Promise<Student | null>;
@@ -25,7 +28,8 @@ export interface Store {
 
   listActionItems(filter?: { studentId?: string; caseId?: string }): Promise<ActionItem[]>;
   addActionItems(items: ActionItem[]): Promise<void>;
-  updateActionItem(id: string, patch: Pick<ActionItem, "status" | "updatedAt" | "updatedBy">): Promise<ActionItem>;
+  /** Changes the status and/or due date (null clears it); always stamps who changed it and when. */
+  updateActionItem(id: string, patch: ItemPatch): Promise<ActionItem>;
 
   listContactChanges(studentId: string): Promise<ContactChange[]>;
   /** Updates the guardian phone and writes a contact_changes row. Only after adviser verification. */
@@ -52,7 +56,7 @@ export interface Store {
   updateMeeting(id: string, patch: { title?: string; summary?: string }): Promise<MeetingRecord>;
   listMeetingActions(filter?: { meetingId?: string; sections?: string[] }): Promise<MeetingAction[]>;
   getMeetingAction(id: string): Promise<MeetingAction | null>;
-  updateMeetingAction(id: string, patch: Pick<MeetingAction, "status" | "updatedAt" | "updatedBy">): Promise<MeetingAction>;
+  updateMeetingAction(id: string, patch: ItemPatch): Promise<MeetingAction>;
   listMentions(filter?: { studentId?: string; meetingId?: string; studentIds?: string[] }): Promise<MeetingMention[]>;
   getMention(id: string): Promise<MeetingMention | null>;
   /** Marks a notice seen. Returns it unchanged if it was already seen. */

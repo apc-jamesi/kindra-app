@@ -1,4 +1,5 @@
 import "server-only";
+import { shortDue } from "./actionItems";
 import { canAccess } from "./session";
 import type { Store } from "./store/types";
 import type { ItemStatus, MeetingAction, MeetingMention, MeetingRecord, Student, User } from "./types";
@@ -38,6 +39,22 @@ export async function setMeetingActionStatus(store: Store, user: User, id: strin
   await store.addAudit({
     actor: user.name, action: "status changed", entityType: "meeting_action", entityId: id, studentId: null,
     detail: `${action.status} → ${status} (meeting ${action.meetingId}, ${action.section})`,
+  });
+  return { ok: true, value: updated };
+}
+
+/** Sets or clears a meeting follow-up's due date (for deadlines agreed as "this week" or not stated). Audited. */
+export async function setMeetingActionDueDate(store: Store, user: User, id: string, dueDate: string | null): Promise<Result<MeetingAction>> {
+  const action = await store.getMeetingAction(id);
+  if (!action) return { ok: false, status: 404, error: "That meeting action does not exist." };
+  if (!(await canUseSection(store, user, action.section))) {
+    return { ok: false, status: 403, error: "You can only update follow-ups of your own sections." };
+  }
+  if (action.dueDate === dueDate) return { ok: true, value: action };
+  const updated = await store.updateMeetingAction(id, { dueDate, updatedAt: new Date().toISOString(), updatedBy: user.name });
+  await store.addAudit({
+    actor: user.name, action: "due date changed", entityType: "meeting_action", entityId: id, studentId: null,
+    detail: `${shortDue(action.dueDate)} → ${shortDue(dueDate)} (meeting ${action.meetingId}, ${action.section})`,
   });
   return { ok: true, value: updated };
 }

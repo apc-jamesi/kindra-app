@@ -176,7 +176,7 @@ export const supabaseStore: Store = {
       one(
         await db()
           .from("action_items")
-          .update({ status: patch.status, updated_at: patch.updatedAt, updated_by: patch.updatedBy })
+          .update({ ...(patch.status && { status: patch.status }), ...(patch.dueDate !== undefined && { due_date: patch.dueDate }), updated_at: patch.updatedAt, updated_by: patch.updatedBy })
           .eq("id", id)
           .select("*")
           .single(),
@@ -303,7 +303,7 @@ export const supabaseStore: Store = {
       one(
         await db()
           .from("meeting_actions")
-          .update({ status: patch.status, updated_at: patch.updatedAt, updated_by: patch.updatedBy })
+          .update({ ...(patch.status && { status: patch.status }), ...(patch.dueDate !== undefined && { due_date: patch.dueDate }), updated_at: patch.updatedAt, updated_by: patch.updatedBy })
           .eq("id", id)
           .select()
           .single(),
