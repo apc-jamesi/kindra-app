@@ -1,0 +1,41 @@
+# ADR 0007: Long recordings are split in the browser, never stored
+
+- Status: Accepted (2026-12-02)
+- Context:
+  - On the live site, uploading a recording failed for anything over about 4.5 MB: Vercel rejects a function request above that size (`FUNCTION_PAYLOAD_TOO_LARGE`) before Kindra sees it.
+    - That covers a 2–5 minute phone recording, or about one minute of WAV.
+    - The screen said "max 25 MB", and the adviser saw only "Transcription failed."
+  - The owner asked for recordings of up to an hour to work.
+  - Two more limits would have stopped a long conference later:
+    - drafting accepted at most 40,000 characters (an hour of talk is about 50,000);
+    - only 400 paragraphs were kept.
+- Options considered:
+  - **Split in the browser** (chosen):
+    - The browser decodes the recording to 16 kHz mono and cuts it into parts of at most 2 minutes. Each part is a 3.8 MB WAV, under the 4.5 MB limit.
+    - The parts are transcribed separately and the text is joined again.
+  - **Upload to Vercel Blob, transcribe from there.** This works, but counselling audio would be stored, even briefly, which breaks Kindra's "never stored" promise.
+  - **Lower the stated limit to 4 MB.** This is honest, but too short for a real conference.
+- Decision:
+  - `lib/audio/parts.ts` holds the pure logic, tested in `tests/audio-parts.test.mjs`. It:
+    - mixes the audio to mono and plans the parts;
+    - cuts each part in the quietest 50 ms of the 20 seconds before the 2-minute mark, so words are not split;
+    - skips silent parts;
+    - writes the WAV;
+    - joins the text into paragraphs, breaking after a question or at about 400 characters.
+  - `lib/audio/transcribeRecording.ts` runs in the browser. It:
+    - decodes with `OfflineAudioContext.decodeAudioData` at 16 kHz;
+    - sends three parts at a time to the unchanged `/api/transcribe`;
+    - retries a part twice on network, rate-limit or server errors;
+    - stops starting new parts after a part fails for good;
+    - keeps finished parts, so pressing Transcribe again continues where it stopped.
+  - The wizard shows "Reading the recording…", then "Transcribing: N of M parts done" with a gold progress bar and Cancel.
+  - **Limits:**
+    - up to 90 minutes and 500 MB per recording (decoding happens in the browser's memory);
+    - drafting accepts up to 150,000 characters;
+    - a report keeps up to 1,000 paragraphs (`MAX_PARAGRAPHS`).
+  - `/api/draft` may run for 300 s and `/api/transcribe` for 120 s.
+- Consequences:
+  - The audio still never leaves memory. Each part goes to OpenAI, the same as a single file did before.
+  - A cut can still fall inside a word when someone talks for 20 seconds without a pause. The adviser corrects the transcript before drafting, as before.
+  - Transcripts are now laid out as several paragraphs, so source links point to smaller passages, including for short recordings.
+  - Decoding a long recording uses a few hundred MB of browser memory. That is fine on a laptop; on a phone, use shorter recordings.

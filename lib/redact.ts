@@ -113,10 +113,13 @@ export function restore(text: string, mentions: DraftMention[]) {
   );
 }
 
+/** Most source paragraphs in one report: room for a transcribed recording of up to 90 minutes. */
+export const MAX_PARAGRAPHS = 1000;
+
 /** Split notes or a transcript into numbered paragraphs (one per non-empty line). */
 export const toParagraphs = (text: string) =>
   text
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean)
-    .slice(0, 400);
+    .slice(0, MAX_PARAGRAPHS);

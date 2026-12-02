@@ -10,6 +10,7 @@ import { accessibleStudent } from "@/lib/session";
 import { syncSectionInBackground } from "@/lib/sheets";
 import { getStore } from "@/lib/store";
 import { CATEGORIES, ITEM_STATUSES, SPEAKERS, type ActionItem, type CaseRecord, type Sourced } from "@/lib/types";
+import { MAX_PARAGRAPHS } from "@/lib/redact";
 
 const Src = z.array(z.number().int().min(0)).max(50);
 const SourcedSchema = z.object({ text: z.string().max(4000), src: Src });
@@ -35,11 +36,11 @@ const Body = z.object({
   recommendation: SourcedSchema,
   statusNote: z.string().max(200),
   nextReview: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
-  speakers: z.array(z.object({ p: z.number().int(), speaker: z.enum(SPEAKERS), inferred: z.boolean() })).max(400),
+  speakers: z.array(z.object({ p: z.number().int(), speaker: z.enum(SPEAKERS), inferred: z.boolean() })).max(MAX_PARAGRAPHS),
   studentMentions: z.array(z.object({ studentId: z.string(), name: z.string(), phrase: z.string().max(200) })).max(10),
   checks: z.array(z.string()).max(30),
   checksConfirmed: z.array(z.string()).max(30),
-  sourceParagraphs: z.array(z.string().max(4000)).max(400),
+  sourceParagraphs: z.array(z.string().max(4000)).max(MAX_PARAGRAPHS),
   actionItems: z
     .array(
       z.object({

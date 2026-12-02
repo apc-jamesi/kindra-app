@@ -10,7 +10,18 @@ import { currentUser } from "@/lib/session";
 import { getStore } from "@/lib/store";
 import type { DraftResponse, ModelDraft, Sourced } from "@/lib/types";
 
-const Body = z.object({ text: z.string().trim().min(1, "Enter notes or a transcript first.").max(40000) });
+/** A 90-minute conference transcribes to roughly 75,000 characters; this leaves room for longer ones. */
+const MAX_TEXT = 150_000;
+const Body = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, "Enter notes or a transcript first.")
+    .max(MAX_TEXT, "The transcript is longer than 150,000 characters. Shorten it or split the conference into two reports."),
+});
+
+/** Drafting from a long transcript can take a minute or two. */
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   const { data, error } = await parseBody(req, Body);
