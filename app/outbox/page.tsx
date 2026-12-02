@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Chip } from "@/components/Chips";
+import EmptyState from "@/components/EmptyState";
 import { visibleAlerts } from "@/lib/alertViews";
 import { formatDateTime } from "@/lib/format";
 import { currentUser } from "@/lib/session";
@@ -41,7 +42,11 @@ export default async function OutboxPage() {
             <p className={`rounded-2xl px-3 py-2 text-sm ${m.channel === "call" ? "bg-ok-bg" : "bg-canvas"}`}>{m.text}</p>
           </article>
         ))}
-        {messages.length === 0 && <p className="card text-sm text-charcoal">Nothing sent yet.</p>}
+        {messages.length === 0 && (
+          <div className="card">
+            <EmptyState icon="inbox" title="Nothing sent yet." hint="Messages appear here when an alert is raised." />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import DraftingProgress from "./DraftingProgress";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -233,15 +234,21 @@ export default function CaseWizard(props: Props) {
 
   const stage = step === "input" ? (busy === "drafting" ? 2 : 0) : 3;
   const Stepper = (
-    <ol className="flex flex-wrap gap-2 text-xs">
+    <ol className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
       {STEPS.map((s, i) => (
         <li
           key={s}
-          className={`rounded-full px-3 py-1 font-medium ${
-            i < stage ? "bg-gold-light text-ink" : i === stage ? "bg-gold text-ink" : "bg-white text-charcoal ring-1 ring-line"
-          }`}
+          className={`flex items-center gap-2 transition-colors duration-300 ${i < stage ? "text-ok-text" : i === stage ? "font-semibold text-ink" : "text-charcoal/70"}`}
         >
-          {i + 1}. {s}
+          <span
+            className={`grid size-5 place-items-center rounded-full border text-[0.625rem] font-bold transition-colors duration-300 ${
+              i < stage ? "border-ok-text bg-ok-text text-white" : i === stage ? "border-brand bg-brand text-white" : "border-line text-charcoal"
+            }`}
+            aria-hidden
+          >
+            {i < stage ? "✓" : i + 1}
+          </span>
+          {s}
         </li>
       ))}
     </ol>
@@ -263,7 +270,7 @@ export default function CaseWizard(props: Props) {
         </div>
 
         <div className="card space-y-4">
-          <div role="tablist" className="flex gap-1 rounded-md bg-canvas p-1 text-sm">
+          <div role="tablist" className="flex gap-6 border-b border-line text-sm">
             {(
               [
                 ["written", "Written notes"],
@@ -275,7 +282,7 @@ export default function CaseWizard(props: Props) {
                 key={t}
                 role="tab"
                 aria-selected={tab === t}
-                className={`flex-1 rounded px-3 py-2 font-semibold ${tab === t ? "bg-white text-ink shadow-sm" : "text-charcoal"}`}
+                className={`-mb-px border-b-2 pb-2.5 font-semibold transition-colors duration-150 ${tab === t ? "border-brand text-ink" : "border-transparent text-charcoal hover:text-ink"}`}
                 onClick={() => {
                   setTab(t);
                   setError(null);
@@ -301,7 +308,7 @@ export default function CaseWizard(props: Props) {
                   <li key={s.id}>
                     <button
                       type="button"
-                      className="w-full rounded-md border border-line bg-white p-3 text-left hover:border-brand"
+                      className="card-link w-full rounded-md border border-line bg-white p-3 text-left"
                       onClick={() => {
                         setNotes(s.text);
                         setTab("written");
@@ -322,7 +329,7 @@ export default function CaseWizard(props: Props) {
                 <label className="label" htmlFor="audio">Recording (WAV, MP3, M4A · max 25 MB · never stored)</label>
                 <div className="flex flex-wrap items-center gap-3">
                   <input id="audio" type="file" accept="audio/*,.wav,.mp3,.m4a,.webm" className="text-sm" onChange={(e) => { setAudio(e.target.files?.[0] ?? null); setTranscript(null); }} />
-                  <button type="button" className="btn-ghost" disabled={!audio || busy !== null} onClick={transcribe}>
+                  <button type="button" className="btn-ghost" aria-busy={busy === "transcribing"} disabled={!audio || busy !== null} onClick={transcribe}>
                     {busy === "transcribing" ? "Transcribing…" : "Transcribe"}
                   </button>
                 </div>
@@ -345,8 +352,10 @@ export default function CaseWizard(props: Props) {
             [STUDENT_1]. The AI never sees who the students are.
           </p>
 
+          {busy === "drafting" && <DraftingProgress />}
+
           {error && (
-            <div className="rounded-md border border-late-text/30 bg-late-bg p-3 text-sm text-late-text">
+            <div className="animate-unfold rounded-md border border-late-text/30 bg-late-bg p-3 text-sm text-late-text">
               <p>{error}</p>
               <div className="mt-2 flex gap-2">
                 <button type="button" className="btn-ghost" onClick={generate} disabled={!inputText.trim()}>Retry</button>
@@ -357,7 +366,7 @@ export default function CaseWizard(props: Props) {
 
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" className="btn-ghost" onClick={manual}>Write manually</button>
-            <button type="button" className="btn-primary" disabled={!inputText.trim() || busy !== null || tab === "sample"} onClick={generate}>
+            <button type="button" className="btn-primary" aria-busy={busy === "drafting"} disabled={!inputText.trim() || busy !== null || tab === "sample"} onClick={generate}>
               {busy === "drafting" ? "Drafting…" : "Generate draft →"}
             </button>
           </div>
@@ -489,7 +498,7 @@ export default function CaseWizard(props: Props) {
 
           {/* Items to check */}
           {draft.checks.length > 0 && (
-            <div className="card space-y-2 border-l-4 border-l-terracotta">
+            <div className="card space-y-2 border-t-2 border-t-terracotta">
               <h2 className="text-lg font-bold">Items to check before approval</h2>
               {draft.checks.map((c) => (
                 <label key={c} className="flex items-start gap-2 rounded-md bg-late-bg/40 p-2 text-sm">
@@ -621,7 +630,7 @@ export default function CaseWizard(props: Props) {
           </div>
 
           {/* Approve */}
-          <div className="card space-y-3 border-2 border-brand">
+          <div className="card space-y-3 border-t-2 border-t-brand">
             <h2 className="text-lg font-bold">Approve the case report</h2>
             <p className="text-sm text-charcoal">
               Approving saves the report to {students.find((s) => s.id === studentId)?.name ?? "the confirmed student"}&apos;s case history and
@@ -631,7 +640,7 @@ export default function CaseWizard(props: Props) {
             {error && <p className="text-sm text-late-text">{error}</p>}
             <div className="flex flex-wrap justify-end gap-2">
               <Link href={studentId ? `/students/${studentId}` : "/"} className="btn-ghost">Cancel</Link>
-              <button type="button" className="btn-primary" disabled={missing.length > 0 || busy !== null} onClick={approve}>
+              <button type="button" className="btn-primary" aria-busy={busy === "saving"} disabled={missing.length > 0 || busy !== null} onClick={approve}>
                 {busy === "saving" ? "Approving…" : "Approve case report"}
               </button>
             </div>

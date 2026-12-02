@@ -48,10 +48,11 @@ export default async function HomePage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-y-6 border-y border-line py-6 lg:grid-cols-4 lg:divide-x lg:divide-line">
         <Kpi
           label="Documented within 24 h"
-          value={rate === null ? "—" : `${Math.round(rate * 100)}%`}
+          value={rate === null ? "—" : Math.round(rate * 100)}
+          suffix={rate === null ? "" : "%"}
           alert={rate !== null && rate < 0.95}
           hint="Pilot target: 95%"
         />
@@ -61,23 +62,22 @@ export default async function HomePage() {
       </div>
 
       {openAlerts.length > 0 && (
-        <section className="card flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-terracotta bg-late-bg/50">
-          <div>
-            <h2 className="text-lg font-bold">
-              {openAlerts.length} open urgent alert{openAlerts.length === 1 ? "" : "s"}
-            </h2>
-            <p className="text-sm text-charcoal">
+        <section className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="attention-dot" aria-hidden />
+          <h2 className="font-display font-bold text-late-text">
+            {openAlerts.length} open urgent alert{openAlerts.length === 1 ? "" : "s"}
+          </h2>
+          <p className="text-charcoal">
               {isStaff(user)
                 ? `${waiting.length} need${waiting.length === 1 ? "s" : ""} your acknowledgement or a family-contact decision.`
                 : "The guidance counselor is handling these. Follow their status on the Alerts page."}
-            </p>
-          </div>
-          <Link href="/alerts" className="btn-primary">Open alerts</Link>
+          </p>
+          <Link href="/alerts" className="ml-auto font-semibold text-brand underline-offset-4 hover:underline">Open alerts →</Link>
         </section>
       )}
 
       {pending.length > 0 && (
-        <section className="card border-l-4 border-l-terracotta">
+        <section className="card border-t-2 border-t-terracotta">
           <h2 className="text-lg font-bold">Reports waiting to be documented</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {pending.map((c) => {

@@ -39,7 +39,7 @@ export default function RaiseAlertForm({
   if (!open) {
     return (
       <div className="space-y-2">
-        {done && <p className="rounded-md bg-ok-bg p-2 text-sm text-ok-text">{done}</p>}
+        {done && <p role="status" className="animate-rise rounded-md bg-ok-bg p-2 text-sm text-ok-text">{done}</p>}
         <button type="button" className="btn-primary w-full bg-late-text hover:bg-terracotta" onClick={() => { setOpen(true); setDone(null); }}>
           Raise urgent alert
         </button>
@@ -72,7 +72,7 @@ export default function RaiseAlertForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-md border border-terracotta/50 bg-late-bg/60 p-4">
+    <form onSubmit={submit} className="animate-unfold space-y-3 border-t-2 border-t-terracotta pt-4">
       <label className="block">
         <span className="label">Concern</span>
         <select className="field" value={concern} onChange={(e) => setConcern(e.target.value)}>
@@ -107,9 +107,9 @@ export default function RaiseAlertForm({
           </select>
         </label>
       )}
-      {error && <p className="text-sm text-late-text">{error}</p>}
+      {error && <p className="animate-fade text-sm text-late-text">{error}</p>}
       <div className="flex gap-2">
-        <button className="btn-primary" disabled={busy || !concern}>{busy ? "Sending…" : "Send alert"}</button>
+        <button className="btn-primary" aria-busy={busy} disabled={busy || !concern}>{busy ? "Sending…" : "Send alert"}</button>
         <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
       </div>
       <p className="text-xs text-charcoal">If a student is in immediate danger, stay with them and follow the school crisis protocol first.</p>

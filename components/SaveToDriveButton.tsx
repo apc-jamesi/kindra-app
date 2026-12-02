@@ -23,7 +23,7 @@ export default function SaveToDriveButton({ caseId }: { caseId: string }) {
 
   return (
     <div className="space-y-2">
-      <button type="button" className="btn-primary" onClick={save} disabled={state === "saving"}>
+      <button type="button" className="btn-primary" aria-busy={state === "saving"} onClick={save} disabled={state === "saving"}>
         {state === "saving" ? "Saving…" : state === "saved" ? "Save another copy" : "Save to Google Drive"}
       </button>
       {state === "saved" && (

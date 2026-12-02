@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Chip, SensitivityChip } from "./Chips";
+import EmptyState from "./EmptyState";
 import type { Sensitivity } from "@/lib/types";
 
 export interface IndexRow {
@@ -98,7 +99,7 @@ export default function StudentIndex({ rows }: { rows: IndexRow[] }) {
               <tr
                 key={r.id}
                 tabIndex={0}
-                className="cursor-pointer border-t border-line/70 hover:bg-gold-light/20 focus:bg-gold-light/20 focus:outline-none"
+                className="cursor-pointer border-t border-line/70 transition-colors duration-150 hover:bg-gold-light/20 focus:bg-gold-light/20 focus:outline-none"
                 onClick={() => router.push(`/students/${r.id}`)}
                 onKeyDown={(e) => e.key === "Enter" && router.push(`/students/${r.id}`)}
               >
@@ -123,8 +124,8 @@ export default function StudentIndex({ rows }: { rows: IndexRow[] }) {
             ))}
             {shown.length === 0 && (
               <tr>
-                <td colSpan={COLUMNS.length} className="px-4 py-6 text-center text-charcoal">
-                  No students match.
+                <td colSpan={COLUMNS.length} className="px-4 py-4">
+                  <EmptyState icon="search" title="No students match." hint="Try another name, ID or section, or clear the filter." />
                 </td>
               </tr>
             )}

@@ -27,13 +27,14 @@ function ago(iso: string) {
 /** One urgent alert. Staff (counselor / guidance head) get the action buttons; advisers see the status. */
 export default function AlertCard({ alert: a, canAct }: { alert: AlertRow; canAct: boolean }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  /** The action in flight (its button shows a spinner); null when idle. */
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [withholding, setWithholding] = useState(false);
   const [reason, setReason] = useState("");
 
   async function act(action: string, extra: Record<string, string> = {}) {
-    setBusy(true);
+    setBusy(action);
     setError(null);
     const res = await fetch(`/api/alerts/${a.id}`, {
       method: "PATCH",
@@ -41,7 +42,7 @@ export default function AlertCard({ alert: a, canAct }: { alert: AlertRow; canAc
       body: JSON.stringify({ action, ...extra }),
     });
     const data = await res.json().catch(() => ({}));
-    setBusy(false);
+    setBusy(null);
     if (!res.ok) setError(data.error ?? "Something went wrong.");
     setWithholding(false);
     router.refresh();
@@ -49,7 +50,7 @@ export default function AlertCard({ alert: a, canAct }: { alert: AlertRow; canAc
 
   const closed = Boolean(a.resolvedAt);
   return (
-    <article id={a.id} className={`card scroll-mt-4 space-y-3 border-l-4 ${closed ? "border-l-line opacity-80" : a.level === "high" ? "border-l-gold" : "border-l-terracotta"}`}>
+    <article id={a.id} className={`card scroll-mt-4 space-y-3 border-t-2 ${closed ? "border-t-line opacity-80" : a.level === "high" ? "border-t-gold" : "border-t-terracotta"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="flex flex-wrap items-center gap-2">
@@ -64,7 +65,9 @@ export default function AlertCard({ alert: a, canAct }: { alert: AlertRow; canAc
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {closed ? <Chip tone="ok">Resolved</Chip> : a.acknowledgedAt ? <Chip tone="ok">Acknowledged</Chip> : <Chip tone="late">Not acknowledged</Chip>}
+          {closed ? <Chip tone="ok">Resolved</Chip> : a.acknowledgedAt ? <Chip tone="ok">Acknowledged</Chip> : (
+            <Chip tone="late" attention>Not acknowledged</Chip>
+          )}
           {a.escalatedAt && <Chip tone="restricted">Escalated to guidance head</Chip>}
           {a.overdueResponse && <Chip tone="late">Response overdue</Chip>}
         </div>
@@ -81,21 +84,21 @@ export default function AlertCard({ alert: a, canAct }: { alert: AlertRow; canAc
 
       {canAct && !closed && (
         <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-          {!a.acknowledgedAt && <button className="btn-primary" disabled={busy} onClick={() => act("acknowledge")}>Acknowledge</button>}
+          {!a.acknowledgedAt && <button className="btn-primary" aria-busy={busy === "acknowledge"} disabled={busy !== null} onClick={() => act("acknowledge")}>Acknowledge</button>}
           {a.guardianContact === "pending" && !withholding && (
             <>
-              <button className="btn-gold" disabled={busy} onClick={() => act("approve_family_contact")}>Approve family contact</button>
-              <button className="btn-ghost" disabled={busy} onClick={() => setWithholding(true)}>Don&apos;t contact family</button>
+              <button className="btn-gold" aria-busy={busy === "approve_family_contact"} disabled={busy !== null} onClick={() => act("approve_family_contact")}>Approve family contact</button>
+              <button className="btn-ghost" disabled={busy !== null} onClick={() => setWithholding(true)}>Don&apos;t contact family</button>
             </>
           )}
           {a.acknowledgedAt && a.guardianContact !== "pending" && (
-            <button className="btn-ghost" disabled={busy} onClick={() => act("resolve")}>Mark resolved</button>
+            <button className="btn-ghost" aria-busy={busy === "resolve"} disabled={busy !== null} onClick={() => act("resolve")}>Mark resolved</button>
           )}
         </div>
       )}
       {withholding && (
         <form
-          className="flex flex-wrap items-end gap-2 rounded-md border border-gold bg-warn-bg p-3"
+          className="animate-unfold flex flex-wrap items-end gap-2 border-l-2 border-l-gold pl-3"
           onSubmit={(e) => {
             e.preventDefault();
             act("withhold_family_contact", { reason });
@@ -111,11 +114,11 @@ export default function AlertCard({ alert: a, canAct }: { alert: AlertRow; canAc
               <option>Other (discussed with guidance head)</option>
             </select>
           </label>
-          <button className="btn-primary" disabled={busy || !reason}>Confirm</button>
+          <button className="btn-primary" aria-busy={busy === "withhold_family_contact"} disabled={busy !== null || !reason}>Confirm</button>
           <button type="button" className="btn-ghost" onClick={() => setWithholding(false)}>Cancel</button>
         </form>
       )}
-      {error && <p className="text-sm text-late-text">{error}</p>}
+      {error && <p className="animate-fade text-sm text-late-text">{error}</p>}
     </article>
   );
 }

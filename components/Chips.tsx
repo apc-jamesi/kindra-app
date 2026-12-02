@@ -3,17 +3,28 @@ import { CATEGORY_LABELS, type Category, type ItemStatus, type Sensitivity } fro
 type Tone = "ok" | "late" | "due" | "neutral" | "restricted" | "brand";
 
 const TONES: Record<Tone, string> = {
-  ok: "border-ok-text/25 bg-ok-bg text-ok-text",
-  late: "border-late-text/25 bg-late-bg text-late-text",
-  due: "border-gold/50 bg-warn-bg text-warn-text",
-  neutral: "border-line bg-canvas text-charcoal",
-  restricted: "border-restricted-text/25 bg-restricted-bg text-restricted-text",
-  brand: "border-brand/20 bg-brand/10 text-brand",
+  ok: "text-ok-text",
+  late: "text-late-text",
+  due: "text-warn-text",
+  neutral: "text-charcoal",
+  restricted: "text-restricted-text",
+  brand: "text-brand",
 };
 
-export function Chip({ tone = "neutral", children, title }: { tone?: Tone; children: React.ReactNode; title?: string }) {
+export function Chip({
+  tone = "neutral",
+  children,
+  title,
+  attention = false,
+}: {
+  tone?: Tone;
+  children: React.ReactNode;
+  title?: string;
+  /** Pulse the dot slowly: something is waiting for a person. */
+  attention?: boolean;
+}) {
   return (
-    <span className={`chip ${TONES[tone]}`} title={title}>
+    <span className={`chip ${TONES[tone]}${attention ? " chip-attention" : ""}`} title={title}>
       {children}
     </span>
   );
@@ -46,12 +57,35 @@ export function ConcernChips({ concerns }: { concerns: Category[] }) {
   );
 }
 
-export function Kpi({ label, value, alert, hint }: { label: string; value: React.ReactNode; alert?: boolean; hint?: string }) {
+export function Kpi({
+  label,
+  value,
+  suffix = "",
+  alert,
+  hint,
+}: {
+  label: string;
+  /** A number counts up from 0 when the page opens; anything else (e.g. "—") is shown as is. */
+  value: number | string;
+  suffix?: string;
+  alert?: boolean;
+  hint?: string;
+}) {
   return (
-    <div className={`card border-t-4 py-4 ${alert ? "border-t-terracotta" : "border-t-gold"}`}>
-      <p className={`font-display text-2xl font-bold tabular-nums ${alert ? "text-late-text" : ""}`}>{value}</p>
-      <p className="text-sm text-charcoal">{label}</p>
-      {hint && <p className="mt-1 text-xs text-charcoal/80">{hint}</p>}
+    <div className="py-1 lg:px-6 lg:first:pl-0">
+      <p className="label">{label}</p>
+      <p className={`font-display text-4xl font-bold tracking-tight tabular-nums ${alert ? "text-late-text" : "text-ink"}`}>
+        {typeof value === "number" ? (
+          <>
+            <span aria-hidden className="count-up" style={{ "--to": value } as React.CSSProperties} />
+            <span aria-hidden>{suffix}</span>
+            <span className="sr-only">{`${value}${suffix}`}</span>
+          </>
+        ) : (
+          value
+        )}
+      </p>
+      {hint && <p className="mt-1 text-xs text-charcoal">{hint}</p>}
     </div>
   );
 }
