@@ -76,78 +76,113 @@ export default function ActionItemsTable({ items, showCase = true }: { items: It
 
   if (!items.length) return <EmptyState title="No action items." hint="Nothing waiting here." />;
 
+  const statusSelect = (it: ItemRow) => (
+    /* shadcn/ui Select (Radix): keyboard, type-ahead, Escape; APC colours via the tokens in globals.css. */
+    <Select value={it.status} disabled={busy === it.id} onValueChange={(v) => setStatus(it.id, v as ItemStatus)}>
+      <SelectTrigger aria-label={`Status of: ${it.action}`} className="min-w-28 bg-white text-ink">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {ITEM_STATUSES.map((s) => (
+          <SelectItem key={s} value={s}>
+            {s}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
+  const flag = (it: ItemRow) =>
+    !it.owner ? (
+      <Badge variant="late">No owner</Badge>
+    ) : it.overdueDays ? (
+      <Badge variant="late">Overdue {it.overdueDays} d</Badge>
+    ) : it.status === "Done" ? (
+      <Badge variant="ok">Complete</Badge>
+    ) : it.status === "Blocked" ? (
+      <Badge variant="late">Blocked</Badge>
+    ) : null;
+
+  const studentLink = (it: ItemRow) =>
+    it.studentName && (
+      <Link href={`/students/${it.studentId}`} className="block text-xs font-semibold text-brand hover:underline">
+        {it.studentName}
+      </Link>
+    );
+
+  const rowState = (it: ItemRow) => (flashId === it.id ? "animate-flash" : "");
+
   return (
-    <div className="overflow-x-auto">
+    <div>
       {error && <p className="mb-2 text-sm text-late-text">{error}</p>}
-      <table className="w-full text-sm">
-        <thead className="bg-canvas text-left text-xs text-charcoal">
-          <tr>
-            <th className="px-3 py-2 font-semibold">Action</th>
-            {showCase && <th className="px-3 py-2 font-semibold">Case</th>}
-            <th className="px-3 py-2 font-semibold">Owner</th>
-            <th className="px-3 py-2 font-semibold">Due</th>
-            <th className="px-3 py-2 font-semibold">Status</th>
-            <th className="px-3 py-2 font-semibold">Flag</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((it) => (
-            <tr
-              key={it.id}
-              className={`border-t border-line/70 align-top transition-colors duration-200 hover:bg-canvas/60 ${flashId === it.id ? "animate-flash" : ""}`}
-            >
-              <td className="px-3 py-2.5">
-                {it.studentName && (
-                  <Link href={`/students/${it.studentId}`} className="block text-xs font-semibold text-brand hover:underline">
-                    {it.studentName}
-                  </Link>
-                )}
-                {it.action}
-                <span className="block text-xs text-charcoal">Updated {it.updatedLabel}</span>
-              </td>
+
+      {/* Phones: one block per item, so the action text gets the full width instead of a squeezed column. */}
+      <ul className="divide-y divide-line/70 border-y border-line/70 text-sm sm:hidden">
+        {items.map((it) => (
+          <li key={it.id} className={`space-y-2 px-1 py-3 ${rowState(it)}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                {studentLink(it)}
+                <p className="text-ink">{it.action}</p>
+              </div>
+              <span className="shrink-0 pt-0.5">{flag(it)}</span>
+            </div>
+            <p className="text-xs text-charcoal">
               {showCase && (
-                <td className="whitespace-nowrap px-3 py-2.5">
+                <>
                   <Link href={`/cases/${it.caseId}`} className="text-brand underline-offset-2 hover:underline">
                     {it.caseId}
                   </Link>
-                </td>
+                  {" · "}
+                </>
               )}
-              <td className="px-3 py-2.5">{it.owner || <Badge variant="late">Unassigned</Badge>}</td>
-              <td className="whitespace-nowrap px-3 py-2.5">{it.dueLabel}</td>
-              <td className="px-3 py-2.5">
-                {/* shadcn/ui Select (Radix): keyboard, type-ahead, Escape; APC colours via the tokens in globals.css. */}
-                <Select
-                  value={it.status}
-                  disabled={busy === it.id}
-                  onValueChange={(v) => setStatus(it.id, v as ItemStatus)}
-                >
-                  <SelectTrigger aria-label={`Status of: ${it.action}`} className="min-w-28 bg-white text-ink">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ITEM_STATUSES.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {s}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </td>
-              <td className="px-3 py-2.5">
-                {!it.owner ? (
-                  <Badge variant="late">No owner</Badge>
-                ) : it.overdueDays ? (
-                  <Badge variant="late">Overdue {it.overdueDays} d</Badge>
-                ) : it.status === "Done" ? (
-                  <Badge variant="ok">Complete</Badge>
-                ) : it.status === "Blocked" ? (
-                  <Badge variant="late">Blocked</Badge>
-                ) : null}
-              </td>
+              {it.owner ? <span className="text-ink">{it.owner}</span> : <Badge variant="late">Unassigned</Badge>}
+              {" · "}Due <span className="tabular-nums text-ink">{it.dueLabel}</span>
+            </p>
+            <div className="flex items-center justify-between gap-3">
+              {statusSelect(it)}
+              <span className="text-right text-xs text-charcoal">Updated {it.updatedLabel}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto sm:block">
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-charcoal">
+            <tr>
+              <th className="px-3 py-2 font-semibold">Action</th>
+              {showCase && <th className="px-3 py-2 font-semibold">Case</th>}
+              <th className="px-3 py-2 font-semibold">Owner</th>
+              <th className="px-3 py-2 font-semibold">Due</th>
+              <th className="px-3 py-2 font-semibold">Status</th>
+              <th className="px-3 py-2 font-semibold">Flag</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {items.map((it) => (
+              <tr key={it.id} className={`border-t border-line/70 align-top transition-colors duration-200 hover:bg-canvas/60 ${rowState(it)}`}>
+                <td className="px-3 py-2.5">
+                  {studentLink(it)}
+                  {it.action}
+                  <span className="block text-xs text-charcoal">Updated {it.updatedLabel}</span>
+                </td>
+                {showCase && (
+                  <td className="whitespace-nowrap px-3 py-2.5">
+                    <Link href={`/cases/${it.caseId}`} className="text-brand underline-offset-2 hover:underline">
+                      {it.caseId}
+                    </Link>
+                  </td>
+                )}
+                <td className="px-3 py-2.5">{it.owner || <Badge variant="late">Unassigned</Badge>}</td>
+                <td className="whitespace-nowrap px-3 py-2.5">{it.dueLabel}</td>
+                <td className="px-3 py-2.5">{statusSelect(it)}</td>
+                <td className="px-3 py-2.5">{flag(it)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
