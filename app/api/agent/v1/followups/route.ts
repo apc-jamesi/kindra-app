@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { BUCKET_QUERIES, listFollowUpsForAgent } from "@/lib/actionItems";
+import { BUCKET_QUERIES, listFollowUpsForAgent, longDate } from "@/lib/actionItems";
 import { agentAccess } from "@/lib/agentAuth";
+import { nowManila } from "@/lib/format";
 import { errorMessage, fail } from "@/lib/http";
 import { getStore } from "@/lib/store";
 
@@ -18,7 +19,9 @@ export async function GET(req: Request) {
   if (!parsed.success) return fail(`bucket must be one of: ${BUCKET_QUERIES.join(", ")}`, 400);
   try {
     const items = await listFollowUpsForAgent(getStore(), access.user, parsed.data);
-    return NextResponse.json({ bucket: parsed.data, count: items.length, items });
+    // The agent has no clock: give it today's date (Manila) so it never guesses the day.
+    const today = nowManila().date;
+    return NextResponse.json({ today, todayLabel: longDate(today), timezone: "Asia/Manila", bucket: parsed.data, count: items.length, items });
   } catch (err) {
     return fail(errorMessage(err), 500);
   }

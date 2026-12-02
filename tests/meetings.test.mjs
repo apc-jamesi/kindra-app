@@ -222,6 +222,17 @@ describe("section follow-ups", () => {
     assert.equal((await q("select status from meeting_actions where id = $1", [a.id]))[0].status, "Open");
   });
 
+  test("a meeting follow-up's due date can be set by adviser A, not by adviser B", async () => {
+    const [a] = await q("select id from meeting_actions where meeting_id = $1 and due_date is null order by id limit 1", [created[0]]);
+    assert.equal((await call(`/api/meeting-actions/${a.id}`, { as: "adviser-b", method: "PATCH", body: { dueDate: "2026-12-11" } })).status, 403);
+    assert.equal((await call(`/api/meeting-actions/${a.id}`, { method: "PATCH", body: { dueDate: "2026-12-11" } })).status, 200);
+    const [r] = await q("select to_char(due_date, 'YYYY-MM-DD') as due from meeting_actions where id = $1", [a.id]);
+    assert.equal(r.due, "2026-12-11");
+    const audit = await q("select detail from audit_log where entity_id = $1 and action = 'due date changed'", [a.id]);
+    assert.ok(audit.some((x) => x.detail.startsWith("No date → Dec 11, 2026")));
+    assert.equal((await call(`/api/meeting-actions/${a.id}`, { method: "PATCH", body: { dueDate: "2026-02-30" } })).status, 400);
+  });
+
   test("adviser A marks one Done; it is audited and listed under Homeroom in Reminders until then", async () => {
     const [a] = await q("select id, action from meeting_actions where meeting_id = $1 order by id limit 1", [created[0]]);
     assert.ok((await (await call("/reminders")).text()).includes(a.action), "listed in Reminders while open");

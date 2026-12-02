@@ -197,7 +197,12 @@ export const postgresStore: Store = {
     for (const a of items) await q(`insert into action_items (${ITEM_COLS}) values (${placeholders(11)})`, itemParams(a));
   },
   async updateActionItem(id, patch) {
-    return toItem(await one("update action_items set status = $2, updated_at = $3, updated_by = $4 where id = $1 returning *", [id, patch.status, patch.updatedAt, patch.updatedBy]));
+    return toItem(
+      await one(
+        "update action_items set status = coalesce($2, status), due_date = case when $5::boolean then $6::date else due_date end, updated_at = $3, updated_by = $4 where id = $1 returning *",
+        [id, patch.status ?? null, patch.updatedAt, patch.updatedBy, patch.dueDate !== undefined, patch.dueDate ?? null],
+      ),
+    );
   },
 
   async listContactChanges(studentId) {
@@ -302,7 +307,10 @@ export const postgresStore: Store = {
   },
   async updateMeetingAction(id, patch) {
     return toMeetingAction(
-      await one("update meeting_actions set status = $2, updated_at = $3, updated_by = $4 where id = $1 returning *", [id, patch.status, patch.updatedAt, patch.updatedBy]),
+      await one(
+        "update meeting_actions set status = coalesce($2, status), due_date = case when $5::boolean then $6::date else due_date end, updated_at = $3, updated_by = $4 where id = $1 returning *",
+        [id, patch.status ?? null, patch.updatedAt, patch.updatedBy, patch.dueDate !== undefined, patch.dueDate ?? null],
+      ),
     );
   },
   async listMentions(filter = {}) {

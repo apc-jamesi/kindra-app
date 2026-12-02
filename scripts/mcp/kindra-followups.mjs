@@ -74,7 +74,8 @@ serve({
         "bucket: due = overdue + due today (default; use it for \"what's due\", \"what's due today\", \"what do I have\"), " +
         "overdue, today = due today only and NOT overdue (only when the adviser explicitly excludes overdue items), " +
         "week = due in the next 7 days, all_open. " +
-        "Items are references only (item ID, case, section); student names are removed by Kindra.",
+        "Items are references only (item ID, case, section); student names are removed by Kindra. " +
+        "The result includes today and todayLabel (Manila time) and a dueLabel per item: use them for any date or weekday.",
       inputSchema: {
         type: "object",
         properties: { bucket: { type: "string", enum: ["due", "overdue", "today", "week", "all_open"], default: "due" } },

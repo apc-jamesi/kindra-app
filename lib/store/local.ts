@@ -126,7 +126,7 @@ export const localStore: Store = {
     return mutate((db) => {
       const a = db.actionItems.find((x) => x.id === id);
       if (!a) throw new Error("Action item not found");
-      Object.assign(a, patch);
+      Object.assign(a, Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)));
       return a;
     });
   },
@@ -226,7 +226,7 @@ export const localStore: Store = {
     return mutate((db) => {
       const a = (db.meetingActions ?? []).find((x) => x.id === id);
       if (!a) throw new Error("Meeting action not found");
-      Object.assign(a, patch);
+      Object.assign(a, Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)));
       return a;
     });
   },

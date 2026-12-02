@@ -76,3 +76,11 @@
   - Verified:
     - `test:meetings`: 23/23, including another adviser refused, empty or no change rejected, citations kept, audit entry, and the counselor allowed;
     - in Edge: focus moves to the title, Escape returns focus to Edit, the save toast appears, the list updates, the row click still opens the meeting, and editing from the meeting page works.
+- **Addendum: changing due dates (2026-12-02).** Follow-ups agreed as "this week" or with no deadline had no date, so they never showed as due or overdue, and the date couldn't be set after approval.
+  - Each follow-up, student item or meeting follow-up, now has **Set date** or **Change** beside its due date on Reminders, the student page, the case page and the meeting page. It opens a date field with Save, Clear and Cancel; Enter saves and Escape cancels. A toast offers Undo.
+  - The same PATCH routes accept `{ dueDate }` (null clears it). Impossible dates are rejected, and the usual access rules apply.
+  - Each change is audited as "due date changed" with the old and new date, and student items refresh the section's Google Sheet.
+  - Verified:
+    - `npm run test:due`: 5/5;
+    - `test:meetings`: 24/24;
+    - in Edge: focus, Escape, Enter, toast, Undo restoring the old date in the database, and the phone list.

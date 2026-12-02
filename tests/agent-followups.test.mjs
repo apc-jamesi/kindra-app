@@ -115,6 +115,13 @@ describe("GET /api/agent/v1/followups (AC1, AC2)", () => {
       assert.match(item.link, /\/cases\/C-\d+$/);
     }
     assert.ok(body.items.some((i) => i.id === PLANTED && i.bucket === "today"));
+    // The agent has no clock, so Kindra tells it the date (it once said "Tue, Dec 1" on Wed, Dec 2).
+    assert.equal(body.today, manilaToday());
+    assert.equal(body.timezone, "Asia/Manila");
+    const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "Asia/Manila" }).format(new Date());
+    assert.ok(body.todayLabel.startsWith(weekday), `todayLabel ${body.todayLabel} should start with ${weekday}`);
+    assert.match(body.items.find((i) => i.id === PLANTED).dueLabel, / · due today$/);
+    for (const item of body.items.filter((i) => i.bucket === "overdue")) assert.match(item.dueLabel, / · overdue by \d+ days?$/);
   });
 
   test("no student name, alias, guardian name, student ID or phone in any bucket", async () => {
