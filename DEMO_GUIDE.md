@@ -76,6 +76,15 @@ sign out and sign in as that person. Accounts not listed are refused at sign-in.
 
 The original report demo (Jana and Miguel draft) is still in README.md.
 
+## Three-minute demo (homeroom meeting and Telegram)
+
+1. **(0:00–1:00)** As Ms. Ana Reyes, open **Meetings → + New meeting report → Sample transcripts → 11-STEM A homeroom → Generate draft**. Point out the issues with *What to watch* and the students mentioned. Approve.
+2. **(1:00–1:30)** Open **Andrea Villanueva**: the meeting notice. **Mark as seen**. Then **Start a case report from this**: the notes are prefilled.
+3. **(1:30–2:10)** **Reminders → Homeroom**: the meeting's follow-ups. **Set date** on one; the toast offers Undo.
+4. **(2:10–3:00)** Hand a phone to a groupmate: in the Kindra bot, **📋 Due now** shows *their* section only; **✅ Mark one done** → tap an item → **Once**. Back in Kindra, the audit log shows "Hermes agent for <their name>".
+
+Before this demo: the owner's laptop must be on with the Hermes gateway running (docs/hermes-setup.md), and each tester's Telegram account must be in `KINDRA_TELEGRAM_USERS`.
+
 ## Reset and stop (local)
 
 - Reset the demo data: stop the server (Ctrl+C), run `npm.cmd run db:reset`, then `npm.cmd run dev`.
@@ -92,6 +101,10 @@ The original report demo (Jana and Miguel draft) is still in README.md.
 | Google Drive report save | Built; **Save to Google Drive** on an approved case, and once automatically on approval. Pressed on the live site on 2026-11-30 (C-101); the saved Doc has not been read back |
 | Telegram notification | **Send Telegram notification** on a case: section, case reference and a link only. New message format tested with a sample on 2026-11-30 (delivered, link opened the case) |
 | SMS / calls | **Simulated**: written to the Outbox, never sent |
+| Homeroom meetings | Built (ADR 0008): summaries, section follow-ups in Reminders, student notices, editable titles. `test:meetings` 24/24 |
+| Voice notes, recordings, videos | Built (ADR 0007): browser recording; uploads up to 90 minutes, including MP4/MOV, split in the browser; audio never stored |
+| Due dates | Set or change any follow-up's due date, with Undo. `test:due` 5/5 |
+| Telegram bot (Hermes) | Per person (ADR 0004 addendum): instant lists, buttons, mark done with approval, 7:00 digest for each person, welcome on /start. Runs on the owner's laptop |
 | Sign-in | Microsoft Entra; roles from `KINDRA_USER_EMAILS`. Working on the live site since 2026-11-30 |
 | OpenAI drafting | As before: live with a key, sample mode without |
 | Supabase | Schema updated; store updated but not tested against a live project |
@@ -101,6 +114,8 @@ The original report demo (Jana and Miguel draft) is still in README.md.
 - The concern list and family-contact rules come from the presenter's ballot and need the guidance office's sign-off. For the demo they are shown as proposals.
 - Escalation runs when an alert page loads or `POST /api/alerts/escalate` is called. With nobody using the app, a scheduler must call that route.
 - The JSON-file store moved to data version 3, so existing `.data/kindra-db.json` sample data is reseeded once.
+- The Telegram bot answers only while the owner's laptop is on and the Hermes gateway is running. A missed 7:00 digest is not resent later in the day.
+- `npm.cmd run db:reset` also drops the meeting tables, so meetings created while rehearsing disappear.
 
 ## One-minute demo: Gmail urgent alert
 
