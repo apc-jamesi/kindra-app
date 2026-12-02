@@ -38,11 +38,10 @@ export async function draftWithOpenAI(paragraphs: string[], mentions: DraftMenti
 
 /** Transcribe in memory. The audio is never written to disk or the database. */
 export async function transcribeWithOpenAI(file: File): Promise<string> {
+  // No prompt: a prompt describing the conversation can be echoed back as invented speech, especially for quiet audio.
   const result = await openai().audio.transcriptions.create({
     file,
     model: config.transcribeModel,
-    prompt:
-      "A Taglish (Tagalog and English) senior high school advisory conference between an adviser, a student and a parent.",
   });
   return result.text;
 }

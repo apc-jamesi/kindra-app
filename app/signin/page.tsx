@@ -1,44 +1,45 @@
-import { redirect } from "next/navigation";
-import { signIn } from "@/auth";
-import { signedInUser } from "@/lib/session";
+"use client";
 
-export const dynamic = "force-dynamic";
+import { useRouter, useSearchParams } from "next/navigation";
+import { USERS } from "@/lib/seed";
 
-const ERRORS: Record<string, string> = {
-  AccessDenied:
-    "Your Microsoft account isn't set up for Kindra. Ask the guidance office to add your APC email, then sign in again.",
-  Configuration: "Microsoft sign-in isn't configured correctly on this server. Check ENTRA_TENANT_ID, ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET and AUTH_SECRET in .env.",
-};
+export default function SignInPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl") ?? "/";
 
-/** Only allow redirects back into Kindra itself. */
-const safePath = (p?: string) => (p && p.startsWith("/") && !p.startsWith("//") ? p : "/");
-
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string; callbackUrl?: string }> }) {
-  const { error, callbackUrl } = await searchParams;
-  if (!error && (await signedInUser())) redirect(safePath(callbackUrl));
+  async function signin(userId: string) {
+    const res = await fetch("/api/demo-signin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId }),
+    });
+    if (res.ok) {
+      router.push(callbackUrl);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-md space-y-6 py-12">
       <div className="card space-y-5 border-t-4 border-t-brand p-8">
         <div>
           <h1 className="text-2xl font-bold">Sign in to Kindra</h1>
-          <p className="mt-1 text-sm text-charcoal">Use your APC Microsoft account.</p>
+          <p className="mt-1 text-sm text-charcoal">Demo: pick a user below.</p>
         </div>
-        {error && (
-          <p role="alert" className="rounded-md bg-late-bg p-3 text-sm text-late-text">
-            {ERRORS[error] ?? "Sign-in didn't complete. Please try again."}
-          </p>
-        )}
-        <form
-          action={async () => {
-            "use server";
-            await signIn("microsoft-entra-id", { redirectTo: safePath(callbackUrl) });
-          }}
-        >
-          <button type="submit" className="btn-primary w-full">
-            Sign in with Microsoft
-          </button>
-        </form>
+
+        <div className="space-y-3">
+          {USERS.map((user) => (
+            <button
+              key={user.id}
+              onClick={() => signin(user.id)}
+              className="btn-primary w-full text-left"
+              style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "12px 16px" }}
+            >
+              <div className="font-semibold">{user.name}</div>
+              <div className="text-xs opacity-80">{user.label}</div>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

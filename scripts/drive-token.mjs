@@ -1,6 +1,6 @@
-// One-time helper: signs in to Google in your browser and saves GOOGLE_OAUTH_REFRESH_TOKEN into .env.
+// One-time helper: signs in to Google in your browser and saves GOOGLE_OAUTH_REFRESH_TOKEN into .env.local.
 //   npm run drive:token
-// Needs GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in .env (OAuth client of type "Desktop app").
+// Needs GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in .env.local (OAuth client of type "Desktop app").
 import { createServer } from "node:http";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { exec } from "node:child_process";
@@ -8,14 +8,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { OAuth2Client } from "google-auth-library";
 
-const envPath = join(dirname(fileURLToPath(import.meta.url)), "..", ".env");
+const envPath = join(dirname(fileURLToPath(import.meta.url)), "..", ".env.local");
 const envText = existsSync(envPath) ? readFileSync(envPath, "utf8") : "";
 const read = (k) => process.env[k] || envText.match(new RegExp(`^\\s*${k}\\s*=\\s*(.*)$`, "m"))?.[1]?.trim().replace(/^["']|["']$/g, "");
 
 const clientId = read("GOOGLE_OAUTH_CLIENT_ID");
 const clientSecret = read("GOOGLE_OAUTH_CLIENT_SECRET");
 if (!clientId || !clientSecret) {
-  console.error("Add GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET to .env first.");
+  console.error("Add GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET to .env.local first.");
   process.exit(1);
 }
 
@@ -23,7 +23,7 @@ const server = createServer();
 server.listen(0, "127.0.0.1", () => {
   const redirectUri = `http://127.0.0.1:${server.address().port}`;
   const client = new OAuth2Client(clientId, clientSecret, redirectUri);
-  const url = client.generateAuthUrl({ access_type: "offline", prompt: "consent", scope: ["https://www.googleapis.com/auth/drive"] });
+  const url = client.generateAuthUrl({ access_type: "offline", prompt: "consent", scope: ["https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/gmail.send"] });
 
   server.on("request", async (req, res) => {
     const code = new URL(req.url, redirectUri).searchParams.get("code");
@@ -37,7 +37,7 @@ server.listen(0, "127.0.0.1", () => {
         : `${envText.replace(/\s*$/, "")}\n${line}\n`;
       writeFileSync(envPath, updated);
       res.end("Done. Kindra can now save reports to Google Drive. You can close this tab.");
-      console.log("Saved GOOGLE_OAUTH_REFRESH_TOKEN to .env. Restart `npm run dev` to use it.");
+      console.log("Saved GOOGLE_OAUTH_REFRESH_TOKEN to .env.local. Restart `npm run dev` to use it.");
     } catch (err) {
       res.end(`Failed: ${err.message}`);
       console.error(err.message);

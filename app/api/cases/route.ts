@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { z } from "zod";
 import { config } from "@/lib/config";
+import { guardianEmail } from "@/lib/caseEmail";
 import { saveHtmlAsGoogleDoc } from "@/lib/drive";
+import { sendEmail } from "@/lib/mail";
 import { errorMessage, fail, parseBody } from "@/lib/http";
 import { maskPhones } from "@/lib/redact";
 import { reportFileName, reportHtml } from "@/lib/reportDoc";
@@ -152,6 +154,36 @@ export async function POST(req: Request) {
           detail: errorMessage(err),
         })
         .catch(() => {});
+    }
+  }
+  // Guardian email: while testing, always sent to MAIL_TEST_RECIPIENT. A failure never undoes the approval.
+  const testRecipient = process.env.MAIL_TEST_RECIPIENT;
+  if (config.emailConfigured && testRecipient) {
+    if (student.sensitivity === "Restricted") {
+      await store
+        .addAudit({
+          actor: user.name, action: "email skipped", entityType: "case", entityId: id, studentId: student.id,
+          detail: "Restricted record; no guardian email sent",
+        })
+        .catch(() => {});
+    } else {
+      try {
+        const { subject, text } = guardianEmail(record, student, items, testRecipient);
+        const messageId = await sendEmail({ to: testRecipient, subject, text });
+        await store
+          .addAudit({
+            actor: user.name, action: "email sent", entityType: "case", entityId: id, studentId: student.id,
+            detail: `sent to test recipient instead of guardian; Gmail message ${messageId}`,
+          })
+          .catch(() => {});
+      } catch (err) {
+        await store
+          .addAudit({
+            actor: user.name, action: "email failed", entityType: "case", entityId: id, studentId: student.id,
+            detail: errorMessage(err),
+          })
+          .catch(() => {});
+      }
     }
   }
   return NextResponse.json({ id, studentId: student.id, driveUrl });

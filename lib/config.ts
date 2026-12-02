@@ -15,6 +15,13 @@ export const config = {
       (process.env.GOOGLE_SERVICE_ACCOUNT_KEY_FILE ||
         (process.env.GOOGLE_OAUTH_CLIENT_ID && process.env.GOOGLE_OAUTH_CLIENT_SECRET && process.env.GOOGLE_OAUTH_REFRESH_TOKEN)),
   ),
+  // Guardian emails go through Gmail (lib/mail.ts). While testing, every email goes to MAIL_TEST_RECIPIENT.
+  emailConfigured: Boolean(
+    process.env.MAIL_TEST_RECIPIENT &&
+      process.env.GOOGLE_OAUTH_CLIENT_ID &&
+      process.env.GOOGLE_OAUTH_CLIENT_SECRET &&
+      process.env.GOOGLE_OAUTH_REFRESH_TOKEN,
+  ),
   draftModel: process.env.OPENAI_DRAFT_MODEL || "gpt-5.4-mini",
   transcribeModel: process.env.OPENAI_TRANSCRIBE_MODEL || "gpt-4o-transcribe",
 };

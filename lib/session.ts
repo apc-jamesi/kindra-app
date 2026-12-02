@@ -3,20 +3,18 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { USERS } from "./seed";
 import { getStore } from "./store";
-import { userIdForEmail } from "./userDirectory";
 import type { Student, User } from "./types";
 
 /**
- * The signed-in Microsoft Entra user, matched by email to a Kindra user (KINDRA_USER_EMAILS), or null.
- * The role and advisee assignment come from the Kindra user; the name is the person's real Entra name,
- * so the audit log records who actually acted. Checked on every request, so removing an email revokes access.
+ * The signed-in user (from demo cookie), matched to a Kindra user.
+ * The role and advisee assignment come from the Kindra user; the name is from the user definition.
  */
 export async function signedInUser(): Promise<(User & { email: string }) | null> {
   const session = await auth();
-  const email = session?.user?.email;
-  const user = USERS.find((u) => u.id === userIdForEmail(email));
-  if (!email || !user) return null;
-  return { ...user, name: session.user?.name || user.name, email };
+  if (!session?.user) return null;
+  const user = USERS.find((u) => u.id === session.user.id);
+  if (!user) return null;
+  return { ...user, email: session.user.email };
 }
 
 /** Like signedInUser, but sends anyone not signed in (or no longer listed) to the sign-in page. */

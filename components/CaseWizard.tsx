@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import LiveConference, { type LiveUpdate } from "./LiveConference";
 import SourceChips from "./SourceChips";
 import Transcript from "./Transcript";
 import {
@@ -70,7 +71,7 @@ export default function CaseWizard(props: Props) {
   const preselected = students.find((s) => s.id === preselectedStudentId);
 
   // Step 1
-  const [tab, setTab] = useState<"written" | "audio" | "sample">("written");
+  const [tab, setTab] = useState<"live" | "written" | "audio" | "sample">("written");
   const [notes, setNotes] = useState("");
   const [audio, setAudio] = useState<File | null>(null);
   const [transcript, setTranscript] = useState<string | null>(null);
@@ -96,7 +97,17 @@ export default function CaseWizard(props: Props) {
   const [reviewedBy, setReviewedBy] = useState(userName);
   const [nextReview, setNextReview] = useState("");
 
-  const inputText = tab === "audio" ? transcript ?? "" : notes;
+  const [live, setLive] = useState<LiveUpdate>({ text: "", ready: false, startedAt: null });
+  const inputText = tab === "live" ? live.text : tab === "audio" ? transcript ?? "" : notes;
+
+  // A live session sets the conference date and time to when the session started (Manila time).
+  useEffect(() => {
+    if (live.startedAt && !pending) {
+      const w = manilaParts(live.startedAt);
+      setConfDate(w.date);
+      setConfTime(w.time);
+    }
+  }, [live.startedAt, pending]);
 
   async function transcribe() {
     if (!audio) return;
@@ -147,7 +158,7 @@ export default function CaseWizard(props: Props) {
       setError(data.error ?? "Drafting failed.");
       return;
     }
-    loadReview(data as DraftResponse, tab === "audio" ? "audio" : tab === "sample" ? "audio" : "written", []);
+    loadReview(data as DraftResponse, tab === "written" ? "written" : "audio", []);
   }
 
   const manual = () =>
@@ -266,6 +277,7 @@ export default function CaseWizard(props: Props) {
           <div role="tablist" className="flex gap-1 rounded-md bg-canvas p-1 text-sm">
             {(
               [
+                ["live", "Live conference"],
                 ["written", "Written notes"],
                 ["audio", "Upload recording"],
                 ["sample", "Sample transcripts"],
@@ -285,6 +297,16 @@ export default function CaseWizard(props: Props) {
               </button>
             ))}
           </div>
+
+          {tab === "live" && (
+            <LiveConference
+              students={students}
+              studentId={studentId}
+              onStudentChange={setStudentId}
+              aiMode={aiMode}
+              onUpdate={setLive}
+            />
+          )}
 
           {tab === "written" && (
             <div>
@@ -356,9 +378,14 @@ export default function CaseWizard(props: Props) {
           )}
 
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="btn-ghost" onClick={manual}>Write manually</button>
-            <button type="button" className="btn-primary" disabled={!inputText.trim() || busy !== null || tab === "sample"} onClick={generate}>
-              {busy === "drafting" ? "Drafting…" : "Generate draft →"}
+            <button type="button" className="btn-ghost" disabled={tab === "live" && !live.ready} onClick={manual}>Write manually</button>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={!inputText.trim() || busy !== null || tab === "sample" || (tab === "live" && !live.ready)}
+              onClick={generate}
+            >
+              {busy === "drafting" ? "Drafting…" : tab === "live" ? "Create report from transcript →" : "Generate draft →"}
             </button>
           </div>
         </div>
