@@ -1,0 +1,8 @@
+name: kindra
+version: 1.0.0
+description: "Kindra follow-ups for the Telegram bot. Each sender acts as their own Kindra user: the plugin passes the sender's Telegram ID, as verified by Hermes, and Kindra maps it (KINDRA_TELEGRAM_USERS). Tools: list_due_items, update_item_status (with an Once/Deny approval). Commands: /due /week /overdue /open (instant, no model call)."
+author: kindra-app
+kind: standalone
+provides_tools:
+  - list_due_items
+  - update_item_status

@@ -38,3 +38,21 @@
 - Tests:
   - `test:agent` 11/11: other malformed IDs still give 400, an unknown case-report ID gives 404, and `C-101-A9` is set to Done;
   - `test:mcp` 11/11: lower-case `c-101-a9` is accepted.
+
+## Addendum (2026-12-02): each Telegram user acts as their own Kindra user
+
+- **Problem:** the bot acted for one adviser (D1), so every Telegram user saw Adviser A's follow-ups, and changes would have been logged as Adviser A. The owner asked for each person to act as themselves: the owner as `adviser-a`, one groupmate as `adviser-b`, the other as `counselor`.
+- **Decision:**
+  - `KINDRA_TELEGRAM_USERS` (`"<telegram id>=<kindra user id>,…"`, on Vercel only, never committed) maps Telegram accounts to Kindra users.
+  - With the agent key and `X-Kindra-Telegram-User: <id>`, `agentAccess` acts as the mapped user with that user's normal rules. The counselor can see and update every section, as in the app.
+  - An unmapped or malformed ID gets 403. Without the header, behaviour is unchanged: `KINDRA_AGENT_USER`, advisers only.
+- **Where the ID comes from:** a Hermes plugin (`docs/hermes/plugin/kindra`) replaces the `kindra-followups` MCP server for the bot.
+  - An MCP server never learns who sent a message. The plugin runs inside Hermes and reads the sender's Telegram ID that Hermes bound for the turn (`HERMES_SESSION_USER_ID`), or a scheduled job's private delivery chat (`HERMES_CRON_AUTO_DELIVER_CHAT_ID`).
+  - So the model can't choose or fake whose data it sees.
+  - The plugin asks for approval on every change (Once or Deny; no "Always") and provides the instant `/due`, `/week`, `/overdue` and `/open` commands per sender. These replace the global quick commands.
+- **Trust:** the agent key is shared by all bot users, so whoever holds it can claim any mapped Telegram ID. The key exists only on Vercel and in the bot's Hermes profile. Rotating it revokes the bot entirely; removing an ID from the mapping revokes one person.
+- **Tests:** `test:agent` 17/17, run against the test-only fake IDs in local `.env`:
+  - Adviser B sees only 12-ABM; Adviser A only 11-STEM A; the counselor sees all three sections;
+  - Adviser B is refused Adviser A's item (403) but can change their own, audited as "Hermes agent for Mr. Carlo Tan";
+  - the counselor can change any item;
+  - unlinked, malformed or comma-joined IDs get 403; a wrong key with a linked ID still gets 401.
