@@ -14,12 +14,81 @@ export const MAX_PART_SECONDS = 120;
 export const SEARCH_SECONDS = 20;
 /** Longest recording Kindra accepts (decoding happens in the browser's memory). */
 export const MAX_RECORDING_SECONDS = 90 * 60;
-/** Largest file Kindra will try to read. */
+/** Largest audio file (MP3, WAV, WebM) the browser loads whole. MP4, M4A and MOV are read in pieces, at any size. */
 export const MAX_RECORDING_BYTES = 500 * 1024 * 1024;
 
 const FRAME_SECONDS = 0.05;
 /** A part whose loudest 50 ms frame stays below this level (about −44 dBFS) is treated as silence and skipped. */
 const SILENCE_RMS = 200;
+
+/**
+ * Streams decoded audio (any rate, any channels) down to mono at `outRate`, averaging the input samples that fall in
+ * each output sample's window: a simple low-pass that keeps speech clear without aliasing hiss.
+ */
+export class Downsampler {
+  private readonly outRate: number;
+  private chunks: Int16Array[] = [];
+  private cur = new Int16Array(1 << 16);
+  private fill = 0;
+  private acc = 0;
+  private n = 0;
+  private pos = 0;
+  private boundary = -1;
+  private ratio = 0;
+
+  constructor(outRate = PART_RATE) {
+    this.outRate = outRate;
+  }
+
+  /** Seconds of output so far. */
+  get seconds() {
+    return (this.chunks.length * this.cur.length + this.fill) / this.outRate;
+  }
+
+  push(channels: Float32Array[], inRate: number) {
+    if (this.boundary < 0 || this.ratio !== inRate / this.outRate) {
+      this.ratio = inRate / this.outRate;
+      this.boundary = this.pos + this.ratio;
+    }
+    const frames = channels[0]?.length ?? 0;
+    const k = channels.length;
+    for (let i = 0; i < frames; i++) {
+      let v = 0;
+      for (let c = 0; c < k; c++) v += channels[c][i];
+      this.acc += v / k;
+      this.n++;
+      this.pos++;
+      while (this.pos >= this.boundary) {
+        this.emit(this.acc / this.n);
+        this.acc = 0;
+        this.n = 0;
+        this.boundary += this.ratio;
+      }
+    }
+  }
+
+  private emit(v: number) {
+    if (this.fill === this.cur.length) {
+      this.chunks.push(this.cur);
+      this.cur = new Int16Array(1 << 16);
+      this.fill = 0;
+    }
+    this.cur[this.fill++] = v >= 1 ? 32767 : v <= -1 ? -32768 : Math.round(v * 32767);
+  }
+
+  finish(): Int16Array {
+    if (this.n > 0) this.emit(this.acc / this.n);
+    this.n = 0;
+    const out = new Int16Array(this.chunks.length * this.cur.length + this.fill);
+    let o = 0;
+    for (const c of this.chunks) {
+      out.set(c, o);
+      o += c.length;
+    }
+    out.set(this.cur.subarray(0, this.fill), o);
+    return out;
+  }
+}
 
 /** Mix decoded channels (−1…1 floats) into one 16-bit channel. */
 export function mixToMono(channels: Float32Array[]): Int16Array {
@@ -108,13 +177,10 @@ export function encodeWav(samples: Int16Array, rate: number): Uint8Array<ArrayBu
   return bytes;
 }
 
-/**
- * Join the parts' text and lay it out as paragraphs, one per line (Kindra numbers each line as a source paragraph).
- * A paragraph ends after a question (often where the speaker changes) or once it reaches about `target` characters.
- */
-export function toTranscript(parts: string[], target = 400): string {
-  const text = parts.map((p) => p.trim()).filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
-  if (!text) return "";
+const ENDS_SENTENCE = /[.!?…]["'”’)\]]*$/;
+
+/** Group sentences into paragraphs of about `target` characters, optionally ending one after each question. */
+function group(text: string, target: number, breakOnQuestions: boolean): string[] {
   const sentences = text.match(/[^.!?…]+(?:[.!?…]+["'”’)\]]*|$)\s*/g) ?? [text];
   const lines: string[] = [];
   let cur = "";
@@ -134,9 +200,36 @@ export function toTranscript(parts: string[], target = 400): string {
     }
     cur += rest;
     const isQuestion = /\?["'”’)\]]*\s*$/.test(rest);
-    if (cur.length >= target || (isQuestion && cur.trim().length >= 40)) push();
+    if (cur.length >= target || (breakOnQuestions && isQuestion && cur.trim().length >= 40)) push();
   }
   push();
+  return lines;
+}
+
+/**
+ * Join the parts' text and lay it out as paragraphs, one per line (Kindra numbers each line as a source paragraph).
+ * When the transcriber already broke the text into turns (it usually does when the voice changes), those breaks are
+ * kept and only very long turns are split. Otherwise a paragraph ends after a question (often where the speaker
+ * changes) or at about `target` characters. A sentence cut at a part boundary is joined back together.
+ */
+export function toTranscript(parts: string[], target = 400): string {
+  const lines: string[] = [];
+  for (const raw of parts) {
+    const text = raw.trim();
+    if (!text) continue;
+    const hasTurns = text.includes("\n");
+    const paragraphs = hasTurns ? text.split(/\s*\n\s*/).filter(Boolean) : [text];
+    let first = true;
+    for (const p of paragraphs) {
+      for (const line of group(p.replace(/\s+/g, " "), hasTurns ? target * 2 : target, !hasTurns)) {
+        // Only a part's first line can continue the previous part's unfinished sentence.
+        const prev = lines.at(-1);
+        if (first && prev !== undefined && !ENDS_SENTENCE.test(prev)) lines[lines.length - 1] = `${prev} ${line}`;
+        else lines.push(line);
+        first = false;
+      }
+    }
+  }
   return lines.join("\n");
 }
 

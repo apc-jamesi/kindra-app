@@ -39,3 +39,22 @@
   - A cut can still fall inside a word when someone talks for 20 seconds without a pause. The adviser corrects the transcript before drafting, as before.
   - Transcripts are now laid out as several paragraphs, so source links point to smaller passages, including for short recordings.
   - Decoding a long recording uses a few hundred MB of browser memory. That is fine on a laptop; on a phone, use shorter recordings.
+- **Addendum: videos (2026-12-02).** The owner asked for MP4 uploads, such as a phone or meeting recording, without converting them to M4A first.
+  - An hour of video can be several GB, too much to load whole in the browser. Instead, `lib/audio/mp4.ts`:
+    - reads the file's index (`moov`, at the start or the end, or the `moof` boxes of a fragmented file);
+    - finds the AAC sound track;
+    - reads only the audio frames, in batches of neighbouring frames.
+  - The browser's WebCodecs `AudioDecoder` decodes them, and `Downsampler` turns them into 16 kHz mono as they arrive. From there the parts and transcription are unchanged.
+  - The same path serves M4A and MOV, with no size limit; the 90-minute limit still applies.
+  - Kindra falls back to decoding the whole file (up to 500 MB) when the browser has no `AudioDecoder` or can't decode the codec. MP3, WAV and WebM always use that path.
+  - No library was added: the reader is about 300 lines.
+  - Verified:
+    - `tests/audio-mp4.test.mjs` uses hand-built ordinary and fragmented files.
+    - The extracted frames are identical to ffmpeg's packet checksums for ordinary MP4 (index at the end and at the start), fragmented MP4, MOV, and a 1-hour M4A (155,041 frames).
+    - Reads cover neighbouring frames plus small video gaps (up to 256 kB), in windows of up to 4 MB, with four reads in flight. A first version read each small group of frames separately: 90,000 reads took 3.4 minutes in Edge for a 1-hour, 1.75 GB video. Windowed reads take 13.8 s.
+    - In headless Edge, all of these use the WebCodecs path with no fallback, at 130–180 MB of browser memory:
+      - short MP4, MOV and fragmented MP4: about 0.4 s each;
+      - 1-hour M4A: 11.6 s;
+      - 1-hour 720p MP4 (1.75 GB): 13.8 s.
+    - The decoded part of the MP4 transcribed word for word through Kindra's `/api/transcribe`.
+  - Transcript layout: when the transcriber already starts a new paragraph at each change of speaker, those breaks are kept, so source links follow turns. A sentence cut at a part boundary is joined back together.

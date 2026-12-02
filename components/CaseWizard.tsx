@@ -351,9 +351,9 @@ export default function CaseWizard(props: Props) {
           {tab === "audio" && (
             <div className="space-y-4">
               <div>
-                <label className="label" htmlFor="audio">Recording (MP3, M4A, WAV, WebM · up to {formatDuration(MAX_RECORDING_SECONDS)} · never stored)</label>
+                <label className="label" htmlFor="audio">Recording or video (MP4, MOV, M4A, MP3, WAV · up to {formatDuration(MAX_RECORDING_SECONDS)} · never stored)</label>
                 <div className="flex flex-wrap items-center gap-3">
-                  <input id="audio" type="file" accept="audio/*,.wav,.mp3,.m4a,.webm" className="text-sm" disabled={busy === "transcribing"} onChange={(e) => { setAudio(e.target.files?.[0] ?? null); setTranscript(null); setTranscribedNote(null); setError(null); }} />
+                  <input id="audio" type="file" accept="audio/*,video/mp4,video/quicktime,.mp4,.m4v,.mov,.m4a,.mp3,.wav,.webm" className="text-sm" disabled={busy === "transcribing"} onChange={(e) => { setAudio(e.target.files?.[0] ?? null); setTranscript(null); setTranscribedNote(null); setError(null); }} />
                   <button type="button" className="btn-ghost" aria-busy={busy === "transcribing"} disabled={!audio || busy !== null} onClick={transcribe}>
                     {busy === "transcribing" ? "Transcribing…" : "Transcribe"}
                   </button>
@@ -364,7 +364,10 @@ export default function CaseWizard(props: Props) {
                     <div className="flex items-center justify-between gap-3 text-sm">
                       <p className="text-ink">
                         {progress.phase === "reading" ? (
-                          "Reading the recording in your browser…"
+                          <>
+                            {progress.video ? "Taking the sound from the video" : "Reading the recording"} in your browser…
+                            {progress.fraction !== undefined && <span className="text-charcoal tabular-nums"> {Math.round(progress.fraction * 100)}%</span>}
+                          </>
                         ) : (
                           <>
                             Transcribing: {progress.done} of {progress.total} part{progress.total === 1 ? "" : "s"} done
@@ -376,11 +379,16 @@ export default function CaseWizard(props: Props) {
                         Cancel
                       </button>
                     </div>
-                    {progress.phase === "reading" ? (
+                    {progress.phase === "reading" && progress.fraction === undefined ? (
                       <div className="load-sweep" aria-hidden />
                     ) : (
                       <div className="h-1 overflow-hidden rounded-full bg-line" aria-hidden>
-                        <div className="h-full bg-gold transition-[width] duration-500 ease-out" style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} />
+                        <div
+                          className="h-full bg-gold transition-[width] duration-500 ease-out"
+                          style={{
+                            width: `${Math.round((progress.phase === "reading" ? progress.fraction ?? 0 : progress.done / progress.total) * 100)}%`,
+                          }}
+                        />
                       </div>
                     )}
                   </div>
