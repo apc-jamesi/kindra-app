@@ -1,5 +1,6 @@
 import Link from "next/link";
 import EmptyState from "@/components/EmptyState";
+import MeetingDetailsEditor from "@/components/MeetingDetailsEditor";
 import { formatDateTime } from "@/lib/format";
 import { mySections } from "@/lib/meetings";
 import { currentUser } from "@/lib/session";
@@ -59,10 +60,15 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
       ) : (
         <ol className="divide-y divide-line border-y border-line">
           {meetings.map((m) => (
-            <li key={m.id}>
-              <Link href={`/meetings/${m.id}`} className="card-link block py-4 transition-colors hover:bg-gold-light/15">
+            <li key={m.id} className="relative py-4 transition-colors hover:bg-gold-light/15">
+              <MeetingDetailsEditor id={m.id} title={m.title} summary={m.report.summary.text}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <h2 className="font-display text-lg font-bold text-ink">{m.title}</h2>
+                  <h2 className="font-display text-lg font-bold">
+                    {/* The title link covers the whole row (after:inset-0); the Edit button sits above it. */}
+                    <Link href={`/meetings/${m.id}`} className="text-ink after:absolute after:inset-0 hover:text-brand">
+                      {m.title}
+                    </Link>
+                  </h2>
                   <span className="text-sm text-charcoal">
                     {m.section} · {formatDateTime(m.heldAt)}
                   </span>
@@ -73,7 +79,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
                   <span>{openActions(m.id)} open follow-up{openActions(m.id) === 1 ? "" : "s"}</span>
                   <span>{noticeCount(m.id)} student{noticeCount(m.id) === 1 ? "" : "s"} mentioned</span>
                 </p>
-              </Link>
+              </MeetingDetailsEditor>
             </li>
           ))}
         </ol>

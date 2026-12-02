@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import ActionItemsTable from "@/components/ActionItemsTable";
 import { Chip } from "@/components/Chips";
 import EmptyState from "@/components/EmptyState";
+import MeetingDetailsEditor from "@/components/MeetingDetailsEditor";
 import NoAccess from "@/components/NoAccess";
 import SourceChips from "@/components/SourceChips";
 import Transcript from "@/components/Transcript";
@@ -57,14 +58,18 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
         <Link href="/meetings" className="text-sm text-charcoal hover:text-brand">
           ← Meetings
         </Link>
-        <h1 className="mt-1 text-3xl font-bold">
-          {meeting.title} <span className="text-charcoal">· {meeting.id}</span>
-        </h1>
-        <p className="mt-1 text-sm text-charcoal">
-          {meeting.section} · {formatDateTime(meeting.heldAt)} · {SOURCE_LABEL[meeting.sourceType]} · Prepared by {meeting.preparedBy} · Approved by{" "}
-          {meeting.approvedBy}, {formatDateTime(meeting.approvedAt)}
-        </p>
-        {r.participants && <p className="mt-1 text-sm text-charcoal">Participants: {r.participants}</p>}
+        <div className="mt-1">
+          <MeetingDetailsEditor id={meeting.id} title={meeting.title} summary={r.summary.text}>
+            <h1 className="text-3xl font-bold">
+              {meeting.title} <span className="text-charcoal">· {meeting.id}</span>
+            </h1>
+            <p className="mt-1 text-sm text-charcoal">
+              {meeting.section} · {formatDateTime(meeting.heldAt)} · {SOURCE_LABEL[meeting.sourceType]} · Prepared by {meeting.preparedBy} · Approved by{" "}
+              {meeting.approvedBy}, {formatDateTime(meeting.approvedAt)}
+            </p>
+            {r.participants && <p className="mt-1 text-sm text-charcoal">Participants: {r.participants}</p>}
+          </MeetingDetailsEditor>
+        </div>
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">

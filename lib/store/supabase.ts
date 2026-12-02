@@ -280,6 +280,14 @@ export const supabaseStore: Store = {
       throw err;
     }
   },
+  async updateMeeting(id, patch) {
+    const current = await this.getMeeting(id);
+    if (!current) throw new Error("Supabase: meeting not found");
+    const report = patch.summary === undefined ? current.report : { ...current.report, summary: { ...current.report.summary, text: patch.summary } };
+    return toMeeting(
+      one(await db().from("meetings").update({ title: patch.title ?? current.title, report }).eq("id", id).select().single()),
+    );
+  },
   async listMeetingActions(filter = {}) {
     let q = db().from("meeting_actions").select("*").order("due_date", { ascending: true, nullsFirst: false }).order("id");
     if (filter.meetingId) q = q.eq("meeting_id", filter.meetingId);
