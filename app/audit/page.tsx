@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 const TONE = {
   approved: "ok",
   "meeting approved": "ok",
+  "meeting edited": "neutral",
   viewed: "neutral",
   notification: "brand",
   "mentioned in meeting": "brand",

@@ -180,6 +180,40 @@ describe("section access", () => {
   });
 });
 
+describe("editing a meeting's title and description", () => {
+  test("adviser B can't edit adviser A's meeting → 403, unchanged", async () => {
+    const res = await call(`/api/meetings/${created[0]}`, { as: "adviser-b", method: "PATCH", body: { title: "Taken over" } });
+    assert.equal(res.status, 403);
+    assert.equal((await q("select title from meetings where id = $1", [created[0]]))[0].title, "Meeting test: finals and pending requirements");
+  });
+
+  test("an empty title or nothing to change → 400", async () => {
+    assert.equal((await call(`/api/meetings/${created[0]}`, { method: "PATCH", body: { title: "  " } })).status, 400);
+    assert.equal((await call(`/api/meetings/${created[0]}`, { method: "PATCH", body: {} })).status, 400);
+  });
+
+  test("adviser A renames it and rewrites the description; citations are kept, and it is audited", async () => {
+    const res = await call(`/api/meetings/${created[0]}`, {
+      method: "PATCH",
+      body: { title: "Meeting test: Dec 2 finals briefing", summary: "Finals briefing and the requirements deadline." },
+    });
+    assert.equal(res.status, 200, await res.clone().text());
+    const [row] = await q("select title, report from meetings where id = $1", [created[0]]);
+    assert.equal(row.title, "Meeting test: Dec 2 finals briefing");
+    assert.equal(row.report.summary.text, "Finals briefing and the requirements deadline.");
+    assert.deepEqual(row.report.summary.src, [1, 2], "summary citations kept");
+    assert.equal(row.report.issues.length, 1, "the rest of the report is untouched");
+    const audit = await q("select detail from audit_log where entity_id = $1 and action = 'meeting edited'", [created[0]]);
+    assert.ok(audit.some((x) => x.detail.includes('"Meeting test: Dec 2 finals briefing"') && x.detail.includes("summary rewritten")));
+    assert.ok((await (await call("/meetings")).text()).includes("Meeting test: Dec 2 finals briefing"), "the list shows the new title");
+  });
+
+  test("the counselor may edit meetings of any section", async () => {
+    const res = await call(`/api/meetings/${created[0]}`, { as: "counselor", method: "PATCH", body: { title: "Meeting test: finals and pending requirements" } });
+    assert.equal(res.status, 200);
+  });
+});
+
 describe("section follow-ups", () => {
   test("adviser B can't change one → 403, unchanged", async () => {
     const [a] = await q("select id from meeting_actions where meeting_id = $1 order by id limit 1", [created[0]]);

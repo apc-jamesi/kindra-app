@@ -69,3 +69,10 @@
     - Mark as seen showed the toast and the badge dropped to 2;
     - Reminders showed "Homeroom · 5";
     - no sideways scrolling at phone width.
+- **Addendum: editing a meeting's title and description (2026-12-02).** The owner asked to rename meetings and rewrite their description, so past meetings are easier to find.
+  - **Edit** on each Meetings row and on the meeting page opens a small form for the title and the description (the meeting summary). Escape cancels; Enter or Save saves.
+  - `PATCH /api/meetings/[id]` (`editMeeting` in `lib/meetings.ts`) lets anyone who may use the section edit. It keeps the summary's citations and the rest of the report, and logs a "meeting edited" audit entry with the old and new title.
+  - The row's title link covers the whole row, so the row stays clickable, with the Edit button above it.
+  - Verified:
+    - `test:meetings`: 23/23, including another adviser refused, empty or no change rejected, citations kept, audit entry, and the counselor allowed;
+    - in Edge: focus moves to the title, Escape returns focus to Edit, the save toast appears, the list updates, the row click still opens the meeting, and editing from the meeting page works.

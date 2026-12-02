@@ -48,6 +48,8 @@ export interface Store {
   getMeeting(id: string): Promise<MeetingRecord | null>;
   /** Saves an approved meeting with its section actions and student mentions, all or nothing. */
   addMeeting(meeting: MeetingRecord, actions: MeetingAction[], mentions: MeetingMention[]): Promise<void>;
+  /** Renames a meeting and/or rewrites its summary text (citations are kept). */
+  updateMeeting(id: string, patch: { title?: string; summary?: string }): Promise<MeetingRecord>;
   listMeetingActions(filter?: { meetingId?: string; sections?: string[] }): Promise<MeetingAction[]>;
   getMeetingAction(id: string): Promise<MeetingAction | null>;
   updateMeetingAction(id: string, patch: Pick<MeetingAction, "status" | "updatedAt" | "updatedBy">): Promise<MeetingAction>;

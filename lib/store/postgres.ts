@@ -276,6 +276,17 @@ export const postgresStore: Store = {
       client.release();
     }
   },
+  async updateMeeting(id, patch) {
+    return toMeeting(
+      await one(
+        `update meetings set
+           title = coalesce($2, title),
+           report = case when $3::text is null then report else jsonb_set(report, '{summary,text}', to_jsonb($3::text)) end
+         where id = $1 returning *`,
+        [id, patch.title ?? null, patch.summary ?? null],
+      ),
+    );
+  },
   async listMeetingActions(filter = {}) {
     await ensureSeeded();
     return (

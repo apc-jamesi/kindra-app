@@ -205,6 +205,15 @@ export const localStore: Store = {
       (db.mentions ??= []).push(...mentions);
     });
   },
+  async updateMeeting(id, patch) {
+    return mutate((db) => {
+      const m = (db.meetings ?? []).find((x) => x.id === id);
+      if (!m) throw new Error("Meeting not found");
+      if (patch.title !== undefined) m.title = patch.title;
+      if (patch.summary !== undefined) m.report.summary.text = patch.summary;
+      return m;
+    });
+  },
   async listMeetingActions(filter = {}) {
     return ((await load()).meetingActions ?? []).filter(
       (a) => (!filter.meetingId || a.meetingId === filter.meetingId) && (!filter.sections || filter.sections.includes(a.section)),
