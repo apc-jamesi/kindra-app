@@ -11,6 +11,7 @@ platform_toolsets:
   - kindra-followups
   telegram:
   - kindra-followups
+  - clarify          # "Mark one done" shows the items as tap buttons (docs/hermes-setup.md, "Buttons and quick commands")
   cron:
   - kindra-followups
 mcp_servers:
@@ -33,7 +34,7 @@ mcp_servers:
     sampling:
       enabled: false
 agent:
-  max_turns: 3
+  max_turns: 5       # list, clarify, update, reply
 fallback_providers:
 - provider: anthropic
   model: claude-sonnet-5-5
@@ -51,3 +52,7 @@ platforms:
       user_allowed_commands:
       - new
       - start
+      - due
+      - overdue
+      - week
+      - open

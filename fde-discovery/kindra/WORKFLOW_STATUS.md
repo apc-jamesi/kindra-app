@@ -134,3 +134,9 @@
      - **Fix:** the launcher now calls the `hermes.exe` app alias (original kept as `.before-alias-fix`), and the gateway was started with `schtasks /Run`. Telegram connected at 16:15; the scheduler ticks 3 profiles. Next digest: 3 Dec, 07:00.
      - Documented in `docs/hermes-setup.md`.
    - **Found, not fixed (owner's decision):** follow-ups from cases approved in the app have IDs like `C-4F980B-A1`, but the MCP tool and the agent API accept only `A-<digits>`. The bot can list those items but not mark them Done.
+   - 2026-12-02 `feature`: **Telegram buttons** for the Kindra bot, at the owner's request ("buttons so that it will not be super hard to control it").
+     - Instant quick commands `/due`, `/week`, `/overdue` and `/open`: exec, no model call, list script in the kindra profile, defined in the default profile's config.
+     - "✅ Mark one done": `clarify` buttons for choosing the item, then approval. `max_turns` is now 5; `SOUL.md` rule 7.
+     - A persistent keyboard and a chat-only Menu, installed for the owner's chat only (`telegram_buttons.mjs`).
+     - Configs backed up (`config.yaml.before-quick-commands`, `profiles\kindra\config.yaml.before-buttons`); gateway restarted 16:49 with no config warnings.
+     - Checked: the list script against live Kindra (`due`, `open`). The taps in Telegram are the owner's to try.

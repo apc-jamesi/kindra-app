@@ -156,6 +156,24 @@ The Telegram bot (`kindra` profile) talks to the live site. The evals (`kindra-e
 - **Check:** the gateway log shows "telegram connected (profile: kindra)" and "Cron scheduler will tick 3 profile(s)".
 - Re-running `hermes gateway install` writes the old launcher again, so reapply the fix after it.
 
+## Buttons and quick commands (2026-12-02)
+
+The bot's chat has a button keyboard and its own Menu, so advisers rarely need to type.
+
+| Button / command | What happens | Model call? |
+|---|---|---|
+| `/due 📋 Due now`, `/week 📅 This week`, `/open 📂 All open`, `/overdue` | Instant list from Kindra (`docs/hermes/scripts/kindra_list.mjs`) | No |
+| `✅ Mark one done` | The agent lists open items and offers up to 4 as tap buttons (Hermes `clarify`), then the usual approval card: choose **Once** | Yes |
+| `/new 🔄 Start over` | A fresh conversation, which picks up changed instructions or tools | No |
+
+How it is wired:
+
+1. **Quick commands** (`type: exec`, no model call) live in the **default** profile's `config.yaml` under `quick_commands`. The multiplexing gateway reads them from there. Each runs `node …\profiles\kindra\scripts\kindra_list.mjs <due|overdue|week|open>`; copy that script from `docs/hermes/scripts/`. Quick commands run with API keys stripped from the environment, so the script reads `KINDRA_AGENT_TOKEN_LIVE` from the profile's `.env` itself. It is read-only, and it ignores any words typed after the command.
+2. **Who may use them:** add `due`, `overdue`, `week` and `open` to `user_allowed_commands` in the kindra profile (non-admins only get commands listed there).
+3. **Buttons for choosing an item:** add `clarify` to `platform_toolsets.telegram`, set `agent.max_turns: 5`, and add `SOUL.md` rule 7.
+4. **Keyboard and Menu:** run `node docs/hermes/scripts/telegram_buttons.mjs`. Add `--all` for every allowed user (each gets one message) or `--remove` to take them away. The Menu is set for those chats only; Hermes resets the menu for everyone else at each start.
+5. Restart the gateway (`hermes gateway stop`, then `schtasks /Run /TN Hermes_Gateway`). Existing chats need **/new** (🔄 Start over) to pick up new instructions.
+
 ## Scheduled jobs (Hermes cron, since 2026-12-01)
 
 Two jobs in the `kindra` profile send to the owner's Telegram chat only. Both are **agent** jobs: the Hermes agent runs on the schedule and writes the message. The prompts are in `docs/hermes/cron-prompts.md`.
