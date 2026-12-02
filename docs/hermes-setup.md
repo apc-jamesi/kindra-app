@@ -167,8 +167,12 @@ The bot no longer acts for one adviser. A small Hermes plugin passes each sender
    - `mcp_servers.kindra-followups.enabled: false`, or the old single-adviser tools stay available;
    - add `approve` and `deny` to `user_allowed_commands`, so each person can approve their own changes.
 4. Remove the global `quick_commands` from the default profile: the plugin's `/due`, `/week`, `/overdue` and `/open` are per sender.
-5. Restart the gateway. Each person sends **/new** once.
-6. **Digests:** one Kindra morning digest job per person, each delivering to that person's private chat. The plugin runs each job as the chat it delivers to.
+5. **Welcome on /start:** copy `docs/hermes/hooks/kindra-welcome/` to `%LOCALAPPDATA%\hermes\profiles\kindra\hooks\kindra-welcome\`.
+   - Hermes ignores Telegram's /start (it treats it as a ping), so without this a new person sees no reply.
+   - The hook asks Kindra, as that person, what they can see, then sends a welcome naming their sections with the button keyboard and the Kindra menu.
+   - If the account isn't linked in Kindra, it says so instead.
+6. Restart the gateway. Each person sends **/new** once.
+7. **Digests:** one Kindra morning digest job per person, each delivering to that person's private chat. The plugin runs each job as the chat it delivers to.
 
 ## Buttons and quick commands (2026-12-02)
 

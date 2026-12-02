@@ -159,3 +159,9 @@
      - Digest jobs added for Adviser B and the counselor.
      - Groupmate #2 confirmed it works (17:38, plugin `list_due_items`). Groupmate #3 has not pressed Start yet.
      - **Instant buttons fixed:** the gateway resolves plugin slash commands from the default profile, so the plugin is now installed and enabled there too, with the key-path fallback in the plugin. `hermes -z "/due"` returned the instant list. Gateway restarted.
+   - 2026-12-02 PR #23 merged.
+     - Groupmate #3's /start reached the bot at 18:00, but Hermes ignores /start (it treats it as a ping), so she saw nothing. Her buttons were then installed by script.
+     - Added the `kindra-welcome` gateway hook (`command:start`): a welcome with her sections and counts, plus buttons and menu, for linked users; a "not linked" note otherwise.
+     - Installed in the kindra profile; gateway restarted 18:07.
+     - Direct run for the owner: Kindra lookup, `setMyCommands` and `sendMessage` all succeeded.
+     - The full /start path through Hermes is not yet seen.
