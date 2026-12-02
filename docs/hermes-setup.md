@@ -145,6 +145,17 @@ The Telegram bot (`kindra` profile) talks to the live site. The evals (`kindra-e
   - `hermes -p kindra -z "What's due today?"` answered from live data, with case links to the live site.
 - **Auto-start:** `hermes gateway install --start-on-login --no-start-now` registers a Windows scheduled task. The owner runs it; Claude Code's permission settings block it.
 
+## Auto-start on Windows (Microsoft Store build): fix needed (2026-12-02)
+
+`hermes gateway install --start-on-login` creates the `Hermes_Gateway` task, whose launcher (`%LOCALAPPDATA%\hermes\gateway-service\Hermes_Gateway.vbs`) runs Python directly inside `C:\Program Files\WindowsApps\...`. The Store build doesn't allow that ("Permission denied"), so the task reports success and starts nothing.
+
+- **Symptom:** `hermes -p kindra cron status` says "No scheduler is serving profile 'kindra'". No digest arrives, and the bot doesn't answer.
+- **Another way the gateway stops:** one started with `hermes gateway start` from a terminal or tool session is killed when that session closes, because Windows ends a session's whole process group. That is what stopped it on 1 Dec around 12:53.
+- **Fix used:** the launcher's run line now calls the app's own command alias, `%LOCALAPPDATA%\Microsoft\WindowsApps\hermes.exe gateway run`. The original is kept as `Hermes_Gateway.vbs.before-alias-fix`.
+- **Start it with:** `schtasks /Run /TN Hermes_Gateway`. This runs outside any terminal, so it keeps running.
+- **Check:** the gateway log shows "telegram connected (profile: kindra)" and "Cron scheduler will tick 3 profile(s)".
+- Re-running `hermes gateway install` writes the old launcher again, so reapply the fix after it.
+
 ## Scheduled jobs (Hermes cron, since 2026-12-01)
 
 Two jobs in the `kindra` profile send to the owner's Telegram chat only. Both are **agent** jobs: the Hermes agent runs on the schedule and writes the message. The prompts are in `docs/hermes/cron-prompts.md`.

@@ -125,3 +125,12 @@
      - Tests: `test:due` 5/5, `test:meetings` 24/24, `test:agent` 10/10, `test:mcp` 10/10; Edge checks pass.
      - Found: **the Hermes gateway has been down since about 1 Dec 13:00**: no scheduler, so no digest on 2 Dec and no health checks. The `Hermes_Gateway` task is Ready, not running.
      - The live `SOUL.md` and the digest prompt are to be updated after the deploy.
+   - 2026-12-02 PR #18 merged at the owner's request; production READY.
+     - The live agent API returns "Wednesday, December 2, 2026" and a due label per item.
+     - Live `SOUL.md` updated (backup `SOUL.md.before-today-date`); digest prompt edited.
+     - CLI check: the bot opened with "Today is Wednesday, December 2, 2026 (Manila time)".
+   - 2026-12-02 **Hermes gateway restored** at the owner's request.
+     - **Cause:** the `Hermes_Gateway` task could never start it, because the Store build's Python is "Permission denied" outside the app. The gateway Claude started by hand on 1 Dec was killed when Claude's session ended, around 12:53. So there was no digest on 2 Dec and no health checks.
+     - **Fix:** the launcher now calls the `hermes.exe` app alias (original kept as `.before-alias-fix`), and the gateway was started with `schtasks /Run`. Telegram connected at 16:15; the scheduler ticks 3 profiles. Next digest: 3 Dec, 07:00.
+     - Documented in `docs/hermes-setup.md`.
+   - **Found, not fixed (owner's decision):** follow-ups from cases approved in the app have IDs like `C-4F980B-A1`, but the MCP tool and the agent API accept only `A-<digits>`. The bot can list those items but not mark them Done.
