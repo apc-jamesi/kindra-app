@@ -52,7 +52,7 @@ paths:
         - name: id
           in: path
           required: true
-          schema: { type: string, pattern: "^A-\\d{1,10}$" }
+          schema: { type: string, pattern: "^(A-\\d{1,10}|C-[0-9A-Z]{1,12}-A\\d{1,3})$", description: "A-1013 (sample data) or <case ID>-A<n> from an approved case report, e.g. C-4F980B-A1" }
       requestBody:
         required: true
         content:

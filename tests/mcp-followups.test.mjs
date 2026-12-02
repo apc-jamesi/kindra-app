@@ -93,6 +93,24 @@ describe("tools against local Kindra", () => {
     assert.match((await server.tool("update_item_status", { item_id: "A-1011", status: "Blocked" })).text, /Done or In progress/);
   });
 
+  test("update_item_status accepts case-report IDs, typed in lower case (c-101-a9 → C-101-A9)", async () => {
+    const id = "C-101-A9";
+    await db.query("delete from action_items where id = $1", [id]);
+    await db.query(
+      `insert into action_items (id, case_id, student_id, action, owner, due_date, due_text, status, src, updated_at, updated_by)
+       values ($1, 'C-101', 'S-004', 'Test item from a case report', 'Adviser', null, '', 'Open', '[]', now(), 'test')`,
+      [id],
+    );
+    try {
+      const res = await server.tool("update_item_status", { item_id: "c-101-a9", status: "Done" });
+      assert.equal(res.isError, false, res.text);
+      assert.equal(res.text, "C-101-A9 is now Done.");
+      assert.equal((await db.query("select status from action_items where id = $1", [id])).rows[0].status, "Done");
+    } finally {
+      await db.query("delete from action_items where id = $1", [id]);
+    }
+  });
+
   test("update_item_status on an own item changes it, then reports no change on repeat", async () => {
     const first = await server.tool("update_item_status", { item_id: "A-1011", status: "Done" });
     assert.equal(first.isError, false, first.text);

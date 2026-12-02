@@ -29,3 +29,12 @@
   - a `dueLabel` per item (e.g. "Fri, Nov 27, 2026 · overdue by 5 days").
 - `docs/hermes/SOUL.md` rule 6 tells the agent to use these and never to work out dates or weekdays itself; the digest prompt opens with the `todayLabel`.
 - Contract: `docs/openapi/agent-v1.yaml`. Test: `npm run test:agent` (10/10).
+
+## Addendum (2026-12-02): follow-up IDs from approved case reports
+
+- The agent API and the MCP tool accepted only `A-<digits>`, the sample-data format.
+- Case reports approved in Kindra number their items `<case ID>-A<n>` (`app/api/cases/route.ts`), e.g. `C-4F980B-A1`. The bot could list these but not mark them Done.
+- Both now use the same pattern, `^(A-\d{1,10}|C-[0-9A-Z]{1,12}-A\d{1,3})$` (`ITEM_ID_PATTERN` in `lib/actionItems.ts`). The MCP tool upper-cases typed IDs first.
+- Tests:
+  - `test:agent` 11/11: other malformed IDs still give 400, an unknown case-report ID gives 404, and `C-101-A9` is set to Done;
+  - `test:mcp` 11/11: lower-case `c-101-a9` is accepted.

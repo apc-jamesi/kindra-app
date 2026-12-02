@@ -15,6 +15,12 @@ import type { ActionItem, ItemStatus, Student, User } from "./types";
  *  - The agent view never contains student names, aliases, surnames, student IDs, guardian names or phone numbers.
  */
 
+/**
+ * Follow-up IDs: "A-1013" (sample data) or "<case ID>-A<n>", as Kindra assigns when a case report is approved
+ * (app/api/cases/route.ts), e.g. "C-4F980B-A1" or "C-101-A2". Kept in step with scripts/mcp/kindra-followups.mjs.
+ */
+export const ITEM_ID_PATTERN = /^(A-\d{1,10}|C-[0-9A-Z]{1,12}-A\d{1,3})$/;
+
 /** The only statuses the agent may set (PLAN.md decision D5). */
 export const AGENT_STATUSES = ["Done", "In progress"] as const satisfies readonly ItemStatus[];
 
