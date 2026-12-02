@@ -162,8 +162,31 @@ describe("PATCH /api/agent/v1/followups/{id} (AC3, AC4 server side, AC8)", () =>
   });
 
   test("malformed id → 400, unknown id → 404", async () => {
-    assert.equal((await call("/api/agent/v1/followups/1011", { method: "PATCH", body: { status: "Done" } })).status, 400);
+    for (const id of ["1011", "C-101", "C-101-B1", "A-1011-A1"]) {
+      assert.equal((await call(`/api/agent/v1/followups/${id}`, { method: "PATCH", body: { status: "Done" } })).status, 400, id);
+    }
     assert.equal((await call("/api/agent/v1/followups/A-0000", { method: "PATCH", body: { status: "Done" } })).status, 404);
+    assert.equal((await call("/api/agent/v1/followups/C-000000-A1", { method: "PATCH", body: { status: "Done" } })).status, 404);
+  });
+
+  test("an item from an approved case report (ID like C-101-A9) can be marked Done", async () => {
+    const id = "C-101-A9";
+    await q("delete from action_items where id = $1", [id]);
+    await q(
+      `insert into action_items (id, case_id, student_id, action, owner, due_date, due_text, status, src, updated_at, updated_by)
+       values ($1, 'C-101', 'S-004', 'Test item from a case report', 'Adviser', null, 'next week', 'Open', '[]', now(), 'test')`,
+      [id],
+    );
+    try {
+      const listed = (await (await call("/api/agent/v1/followups?bucket=all_open")).json()).items.find((i) => i.id === id);
+      assert.ok(listed, "listed among open items");
+      assert.equal(listed.dueLabel, "no due date");
+      const res = await call(`/api/agent/v1/followups/${id}`, { method: "PATCH", body: { status: "Done" } });
+      assert.equal(res.status, 200, await res.clone().text());
+      assert.equal((await q("select status from action_items where id = $1", [id]))[0].status, "Done");
+    } finally {
+      await q("delete from action_items where id = $1", [id]);
+    }
   });
 
   test("own item A-1011 → Done, audited as the agent, and a repeat changes nothing", async () => {

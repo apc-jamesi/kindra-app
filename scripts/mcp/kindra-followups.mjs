@@ -91,19 +91,26 @@ serve({
       name: "update_item_status",
       description:
         "Set one follow-up's status in Kindra to Done or In progress. Changes data and is recorded in Kindra's audit log. " +
-        "Only use an item_id the user named (like A-1013); if the user did not say which item, ask first.",
+        "Only use an item_id the user named (like A-1013 or C-4F980B-A1); if the user did not say which item, ask first.",
       inputSchema: {
         type: "object",
         properties: {
-          item_id: { type: "string", pattern: "^A-\\d{1,10}$", description: "Follow-up ID, e.g. A-1013" },
+          item_id: {
+            type: "string",
+            pattern: "^([Aa]-\\d{1,10}|[Cc]-[0-9A-Za-z]{1,12}-[Aa]\\d{1,3})$",
+            description: "Follow-up ID as Kindra lists it, e.g. A-1013 or C-4F980B-A1",
+          },
           status: { type: "string", enum: ["Done", "In progress"] },
         },
         required: ["item_id", "status"],
         additionalProperties: false,
       },
       annotations: { title: "Update follow-up status", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-      handler: async ({ item_id, status }) => {
-        if (!/^A-\d{1,10}$/.test(String(item_id ?? ""))) throw new Error("item_id must look like A-1013");
+      handler: async ({ item_id: rawId, status }) => {
+        // Same format as Kindra's ITEM_ID_PATTERN (lib/actionItems.ts): sample IDs like A-1013, and "<case>-A<n>" for
+        // items from approved case reports. Typed IDs are often lower case, so normalise first.
+        const item_id = String(rawId ?? "").trim().toUpperCase();
+        if (!/^(A-\d{1,10}|C-[0-9A-Z]{1,12}-A\d{1,3})$/.test(item_id)) throw new Error("item_id must look like A-1013 or C-4F980B-A1");
         if (!["Done", "In progress"].includes(status)) throw new Error("status must be Done or In progress");
         const data = await kindra("PATCH", `/api/agent/v1/followups/${encodeURIComponent(item_id)}`, { status });
         return text(data.changed ? `${item_id} is now ${status}.` : `${item_id} was already ${status}; nothing changed.`);

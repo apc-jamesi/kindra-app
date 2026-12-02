@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AGENT_STATUSES, setItemStatus } from "@/lib/actionItems";
+import { AGENT_STATUSES, ITEM_ID_PATTERN, setItemStatus } from "@/lib/actionItems";
 import { agentAccess } from "@/lib/agentAuth";
 import { errorMessage, fail, parseBody } from "@/lib/http";
 import { getStore } from "@/lib/store";
@@ -13,7 +13,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const access = agentAccess(req);
   if (!access.ok) return fail(access.error, access.status);
   const { id } = await params;
-  if (!/^A-\d{1,10}$/.test(id)) return fail("id must look like A-1011.", 400);
+  if (!ITEM_ID_PATTERN.test(id)) return fail("id must look like A-1011 or C-4F980B-A1.", 400);
   const { data, error } = await parseBody(
     req,
     z.object({ status: z.enum(AGENT_STATUSES, { message: `status must be one of: ${AGENT_STATUSES.join(", ")}` }) }),
