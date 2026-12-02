@@ -165,3 +165,8 @@
      - Installed in the kindra profile; gateway restarted 18:07.
      - Direct run for the owner: Kindra lookup, `setMyCommands` and `sendMessage` all succeeded.
      - The full /start path through Hermes is not yet seen.
+   - 2026-12-02 `status`, then docs: PR #24 merged (owner checked the welcome). README, DEMO_GUIDE and FEATURE_DEMO updated for:
+     - homeroom meetings, voice notes, videos up to 90 minutes and editable due dates;
+     - case reports now starting from the student's record;
+     - the per-person Telegram bot (FEATURE_DEMO Parts 13 and 14, a new three-minute meeting and Telegram demo, a Tests section, troubleshooting).
+     The pitch deck is not yet updated.
