@@ -1,7 +1,18 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { SEED_STUDENTS, seedActionItems, seedAlerts, seedAudit, seedCases, seedMessages } from "../seed";
-import type { ActionItem, AlertMessage, AuditEntry, CaseRecord, ContactChange, Student, UrgentAlert } from "../types";
+import type {
+  ActionItem,
+  AlertMessage,
+  AuditEntry,
+  CaseRecord,
+  ContactChange,
+  MeetingAction,
+  MeetingMention,
+  MeetingRecord,
+  Student,
+  UrgentAlert,
+} from "../types";
 import type { Store } from "./types";
 
 /* Server-only client. The service role key never reaches the browser. Schema: supabase/schema.sql */
@@ -102,6 +113,21 @@ function ensureSeeded() {
     throw err;
   }));
 }
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const toMeeting = (r: any): MeetingRecord => ({
+  id: r.id, section: r.section, title: r.title, heldAt: r.held_at, sourceType: r.source_type, preparedBy: r.prepared_by,
+  approvedBy: r.approved_by, approvedAt: r.approved_at, report: r.report, sourceParagraphs: r.source_paragraphs ?? [],
+  createdBy: r.created_by,
+});
+const toMeetingAction = (r: any): MeetingAction => ({
+  id: r.id, meetingId: r.meeting_id, section: r.section, action: r.action, owner: r.owner, dueDate: r.due_date,
+  dueText: r.due_text, status: r.status, src: r.src ?? [], updatedAt: r.updated_at, updatedBy: r.updated_by,
+});
+const toMention = (r: any): MeetingMention => ({
+  id: r.id, meetingId: r.meeting_id, studentId: r.student_id, said: r.said, src: r.src ?? [], seenAt: r.seen_at, seenBy: r.seen_by,
+});
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 export const supabaseStore: Store = {
   async listStudents() {
@@ -210,6 +236,88 @@ export const supabaseStore: Store = {
   },
   async addMessages(messages) {
     if (messages.length) check(await db().from("alert_messages").insert(messages.map(fromMessage)));
+  },
+
+  async listMeetings(filter = {}) {
+    let q = db().from("meetings").select("*").order("held_at", { ascending: false });
+    if (filter.sections) q = q.in("section", filter.sections);
+    return rows(await q).map(toMeeting);
+  },
+  async getMeeting(id) {
+    const r = check(await db().from("meetings").select("*").eq("id", id).maybeSingle());
+    return r ? toMeeting(r) : null;
+  },
+  async addMeeting(m, actions, mentions) {
+    check(
+      await db().from("meetings").insert({
+        id: m.id, section: m.section, title: m.title, held_at: m.heldAt, source_type: m.sourceType, prepared_by: m.preparedBy,
+        approved_by: m.approvedBy, approved_at: m.approvedAt, report: m.report, source_paragraphs: m.sourceParagraphs, created_by: m.createdBy,
+      }),
+    );
+    try {
+      if (actions.length) {
+        check(
+          await db().from("meeting_actions").insert(
+            actions.map((a) => ({
+              id: a.id, meeting_id: a.meetingId, section: a.section, action: a.action, owner: a.owner, due_date: a.dueDate,
+              due_text: a.dueText, status: a.status, src: a.src, updated_at: a.updatedAt, updated_by: a.updatedBy,
+            })),
+          ),
+        );
+      }
+      if (mentions.length) {
+        check(
+          await db().from("meeting_mentions").insert(
+            mentions.map((x) => ({ id: x.id, meeting_id: x.meetingId, student_id: x.studentId, said: x.said, src: x.src, seen_at: x.seenAt, seen_by: x.seenBy })),
+          ),
+        );
+      }
+    } catch (err) {
+      // No transactions over the REST client: remove the half-saved meeting so a retry starts clean.
+      await db().from("meeting_mentions").delete().eq("meeting_id", m.id);
+      await db().from("meeting_actions").delete().eq("meeting_id", m.id);
+      await db().from("meetings").delete().eq("id", m.id);
+      throw err;
+    }
+  },
+  async listMeetingActions(filter = {}) {
+    let q = db().from("meeting_actions").select("*").order("due_date", { ascending: true, nullsFirst: false }).order("id");
+    if (filter.meetingId) q = q.eq("meeting_id", filter.meetingId);
+    if (filter.sections) q = q.in("section", filter.sections);
+    return rows(await q).map(toMeetingAction);
+  },
+  async getMeetingAction(id) {
+    const r = check(await db().from("meeting_actions").select("*").eq("id", id).maybeSingle());
+    return r ? toMeetingAction(r) : null;
+  },
+  async updateMeetingAction(id, patch) {
+    return toMeetingAction(
+      one(
+        await db()
+          .from("meeting_actions")
+          .update({ status: patch.status, updated_at: patch.updatedAt, updated_by: patch.updatedBy })
+          .eq("id", id)
+          .select()
+          .single(),
+      ),
+    );
+  },
+  async listMentions(filter = {}) {
+    let q = db().from("meeting_mentions").select("*, meetings!inner(held_at)").order("held_at", { referencedTable: "meetings", ascending: false });
+    if (filter.studentId) q = q.eq("student_id", filter.studentId);
+    if (filter.meetingId) q = q.eq("meeting_id", filter.meetingId);
+    if (filter.studentIds) q = q.in("student_id", filter.studentIds);
+    return rows(await q).map(toMention);
+  },
+  async getMention(id) {
+    const r = check(await db().from("meeting_mentions").select("*").eq("id", id).maybeSingle());
+    return r ? toMention(r) : null;
+  },
+  async markMentionSeen(id, at, by) {
+    check(await db().from("meeting_mentions").update({ seen_at: at, seen_by: by }).eq("id", id).is("seen_at", null));
+    const r = await this.getMention(id);
+    if (!r) throw new Error("Supabase: mention not found");
+    return r;
   },
 
   async addAudit(e) {

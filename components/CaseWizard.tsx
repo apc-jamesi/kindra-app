@@ -1,12 +1,10 @@
 "use client";
 
-import DraftingProgress from "./DraftingProgress";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { formatDuration, MAX_RECORDING_SECONDS } from "@/lib/audio/parts";
-import { transcribeRecording, type PartCache, type Progress } from "@/lib/audio/transcribeRecording";
 import SourceChips from "./SourceChips";
+import SourceInput, { type Sample } from "./SourceInput";
 import Transcript from "./Transcript";
 import {
   CATEGORIES,
@@ -26,8 +24,10 @@ interface Props {
   students: { id: string; name: string; section: string }[];
   preselectedStudentId: string;
   pending: { id: string; caseType: string; conferenceAt: string } | null;
-  samples: { id: string; title: string; format: string; text: string }[];
+  samples: Sample[];
   aiMode: "openai" | "sample";
+  /** Starting text, e.g. the meeting paragraphs behind a "mentioned in a homeroom meeting" notice. */
+  initialNotes?: string;
   userName: string;
   today: string;
   nowTime: string;
@@ -67,22 +67,13 @@ function manilaParts(iso: string) {
 }
 
 export default function CaseWizard(props: Props) {
-  const { students, preselectedStudentId, pending, samples, aiMode, userName, today, nowTime } = props;
+  const { students, preselectedStudentId, pending, samples, aiMode, userName, today, nowTime, initialNotes } = props;
   const router = useRouter();
   const transcriptRef = useRef<HTMLDivElement>(null);
   const preselected = students.find((s) => s.id === preselectedStudentId);
 
-  // Step 1
-  const [tab, setTab] = useState<"written" | "audio" | "sample">("written");
-  const [notes, setNotes] = useState("");
-  const [audio, setAudio] = useState<File | null>(null);
-  const [transcript, setTranscript] = useState<string | null>(null);
-  /** Long recordings are sent in parts; this drives the progress line and keeps finished parts so Transcribe can continue after a failure. */
-  const [progress, setProgress] = useState<Progress | null>(null);
-  const [transcribedNote, setTranscribedNote] = useState<string | null>(null);
-  const partCache = useRef<PartCache>({ key: "", texts: new Map() });
-  const abortRef = useRef<AbortController | null>(null);
-  const [busy, setBusy] = useState<null | "transcribing" | "drafting" | "saving">(null);
+  // Step 1 (input) lives in SourceInput; this keeps only what drafting and approval need.
+  const [busy, setBusy] = useState<null | "drafting" | "saving">(null);
   const [error, setError] = useState<string | null>(null);
 
   // Step 2
@@ -104,43 +95,6 @@ export default function CaseWizard(props: Props) {
   const [reviewedBy, setReviewedBy] = useState(userName);
   const [nextReview, setNextReview] = useState("");
 
-  const inputText = tab === "audio" ? transcript ?? "" : notes;
-
-  async function transcribe() {
-    if (!audio) return;
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setBusy("transcribing");
-    setError(null);
-    setTranscribedNote(null);
-    try {
-      let seconds = 0;
-      const text = await transcribeRecording(audio, {
-        signal: controller.signal,
-        cache: partCache.current,
-        onProgress: (p) => {
-          if (p.phase === "transcribing") seconds = p.seconds;
-          setProgress(p);
-        },
-      });
-      setTranscript(text);
-      setTranscribedNote(
-        text ? `Transcribed ${formatDuration(seconds)} of audio.` : "No speech was found in this recording.",
-      );
-    } catch (err) {
-      if (controller.signal.aborted) {
-        setError("Transcription stopped. Parts already done are kept; Transcribe continues from there.");
-      } else {
-        setError(err instanceof Error ? err.message : "Transcription failed.");
-      }
-      setTranscript((t) => t ?? "");
-    } finally {
-      abortRef.current = null;
-      setProgress(null);
-      setBusy(null);
-    }
-  }
-
   function loadReview(r: DraftResponse | null, source: SourceType, paras: string[]) {
     const d = r?.draft ?? EMPTY_DRAFT;
     setDraft({ ...d, caseType: d.caseType || pending?.caseType || "" });
@@ -159,25 +113,30 @@ export default function CaseWizard(props: Props) {
     window.scrollTo({ top: 0 });
   }
 
-  async function generate() {
+  async function generate(text: string, source: SourceType) {
     setBusy("drafting");
     setError(null);
-    const res = await fetch("/api/draft", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: inputText }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setBusy(null);
-    if (!res.ok) {
-      setError(data.error ?? "Drafting failed.");
-      return;
+    try {
+      const res = await fetch("/api/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? "Drafting failed.");
+        return;
+      }
+      loadReview(data as DraftResponse, source, []);
+    } catch {
+      setError("The connection dropped while drafting. Try again.");
+    } finally {
+      setBusy(null);
     }
-    loadReview(data as DraftResponse, tab === "audio" ? "audio" : tab === "sample" ? "audio" : "written", []);
   }
 
-  const manual = () =>
-    loadReview(null, "manual", inputText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean));
+  const manual = (text: string) =>
+    loadReview(null, "manual", text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean));
 
   function selectSource(p: number) {
     setActive(p);
@@ -286,151 +245,25 @@ export default function CaseWizard(props: Props) {
         <div className="space-y-3">
           <p className="text-sm text-charcoal">
             {pending ? `Completing pending case ${pending.id} · ` : "New case report · "}
-            {preselected ? preselected.name : "student confirmed at approval"}
+            {preselected ? `${preselected.name} · ${preselected.section}` : "student confirmed at approval"}
           </p>
           <h1 className="text-3xl font-bold">
             Start with the conference <span className="font-serif font-normal italic text-brand">notes.</span>
           </h1>
           {Stepper}
         </div>
-
-        <div className="card space-y-4">
-          <div role="tablist" className="flex gap-6 border-b border-line text-sm">
-            {(
-              [
-                ["written", "Written notes"],
-                ["audio", "Upload recording"],
-                ["sample", "Sample transcripts"],
-              ] as const
-            ).map(([t, label]) => (
-              <button
-                key={t}
-                role="tab"
-                aria-selected={tab === t}
-                className={`-mb-px border-b-2 pb-2.5 font-semibold transition-colors duration-150 ${tab === t ? "border-brand text-ink" : "border-transparent text-charcoal hover:text-ink"}`}
-                onClick={() => {
-                  setTab(t);
-                  setError(null);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {tab === "written" && (
-            <div>
-              <label className="label" htmlFor="notes">Notes or written case report (Taglish is fine; one paragraph per line)</label>
-              <textarea id="notes" className="field min-h-64 font-mono" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={"Conference with … \nNapagkasunduan: …"} />
-            </div>
-          )}
-
-          {tab === "sample" && (
-            <div className="space-y-2">
-              <p className="text-sm text-charcoal">Fictional samples for demos. They load into the notes box, where you can edit them.</p>
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {samples.map((s) => (
-                  <li key={s.id}>
-                    <button
-                      type="button"
-                      className="card-link w-full rounded-md border border-line bg-white p-3 text-left"
-                      onClick={() => {
-                        setNotes(s.text);
-                        setTab("written");
-                      }}
-                    >
-                      <span className="block font-semibold">{s.title}</span>
-                      <span className="text-xs text-charcoal">{s.format}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {tab === "audio" && (
-            <div className="space-y-4">
-              <div>
-                <label className="label" htmlFor="audio">Recording or video (MP4, MOV, M4A, MP3, WAV · up to {formatDuration(MAX_RECORDING_SECONDS)} · never stored)</label>
-                <div className="flex flex-wrap items-center gap-3">
-                  <input id="audio" type="file" accept="audio/*,video/mp4,video/quicktime,.mp4,.m4v,.mov,.m4a,.mp3,.wav,.webm" className="text-sm" disabled={busy === "transcribing"} onChange={(e) => { setAudio(e.target.files?.[0] ?? null); setTranscript(null); setTranscribedNote(null); setError(null); }} />
-                  <button type="button" className="btn-ghost" aria-busy={busy === "transcribing"} disabled={!audio || busy !== null} onClick={transcribe}>
-                    {busy === "transcribing" ? "Transcribing…" : "Transcribe"}
-                  </button>
-                </div>
-                <p className="mt-2 text-xs text-charcoal">Confirm the recording-consent process before recording any real conference.</p>
-                {busy === "transcribing" && progress && (
-                  <div className="animate-unfold mt-4 space-y-2 border-t-2 border-t-gold pt-3" role="status" aria-live="polite">
-                    <div className="flex items-center justify-between gap-3 text-sm">
-                      <p className="text-ink">
-                        {progress.phase === "reading" ? (
-                          <>
-                            {progress.video ? "Taking the sound from the video" : "Reading the recording"} in your browser…
-                            {progress.fraction !== undefined && <span className="text-charcoal tabular-nums"> {Math.round(progress.fraction * 100)}%</span>}
-                          </>
-                        ) : (
-                          <>
-                            Transcribing: {progress.done} of {progress.total} part{progress.total === 1 ? "" : "s"} done
-                            <span className="text-charcoal"> · {formatDuration(progress.seconds)} recording</span>
-                          </>
-                        )}
-                      </p>
-                      <button type="button" className="text-xs font-semibold text-brand underline-offset-4 hover:underline" onClick={() => abortRef.current?.abort()}>
-                        Cancel
-                      </button>
-                    </div>
-                    {progress.phase === "reading" && progress.fraction === undefined ? (
-                      <div className="load-sweep" aria-hidden />
-                    ) : (
-                      <div className="h-1 overflow-hidden rounded-full bg-line" aria-hidden>
-                        <div
-                          className="h-full bg-gold transition-[width] duration-500 ease-out"
-                          style={{
-                            width: `${Math.round((progress.phase === "reading" ? progress.fraction ?? 0 : progress.done / progress.total) * 100)}%`,
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-                {transcribedNote && busy === null && <p className="animate-fade mt-2 text-xs text-ok-text">{transcribedNote}</p>}
-                {aiMode === "sample" && (
-                  <p className="mt-1 text-xs text-warn-text">Sample mode: transcription needs an OpenAI key. You can type or paste the transcript below.</p>
-                )}
-              </div>
-              {(transcript !== null || aiMode === "sample") && (
-                <div>
-                  <label className="label" htmlFor="transcript">Transcript: correct names and details before drafting</label>
-                  <textarea id="transcript" className="field min-h-64 font-mono" value={transcript ?? ""} onChange={(e) => setTranscript(e.target.value)} />
-                </div>
-              )}
-            </div>
-          )}
-
-          <p className="rounded-md bg-canvas p-3 text-xs text-charcoal">
-            🔒 Before drafting, Kindra replaces student names, nicknames, ID numbers and phone numbers with placeholders such as
-            [STUDENT_1]. The AI never sees who the students are.
-          </p>
-
-          {busy === "drafting" && <DraftingProgress />}
-
-          {error && (
-            <div className="animate-unfold rounded-md border border-late-text/30 bg-late-bg p-3 text-sm text-late-text">
-              <p>{error}</p>
-              <div className="mt-2 flex gap-2">
-                <button type="button" className="btn-ghost" onClick={generate} disabled={!inputText.trim()}>Retry</button>
-                <button type="button" className="btn-ghost" onClick={manual}>Complete the report manually</button>
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="btn-ghost" onClick={manual}>Write manually</button>
-            <button type="button" className="btn-primary" aria-busy={busy === "drafting"} disabled={!inputText.trim() || busy !== null || tab === "sample"} onClick={generate}>
-              {busy === "drafting" ? "Drafting…" : "Generate draft →"}
-            </button>
-          </div>
-        </div>
+        <SourceInput
+          kind="conference"
+          samples={samples}
+          aiMode={aiMode}
+          initialNotes={initialNotes}
+          drafting={busy === "drafting"}
+          locked={busy !== null}
+          error={error}
+          setError={setError}
+          onGenerate={generate}
+          onManual={manual}
+        />
       </div>
     );
   }

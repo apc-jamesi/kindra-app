@@ -46,7 +46,7 @@ export default async function CasePage({
   if (!record) notFound();
   const { user, student } = await accessibleStudent(record.studentId);
   if (!student) return <NoAccess what="this case" />;
-  if (!record.report) redirect(`/cases/new?student=${student.id}&case=${record.id}`);
+  if (!record.report) redirect(`/students/${student.id}/report/new?case=${record.id}`);
 
   await store.addAudit({ actor: user.name, action: "viewed", entityType: "case", entityId: id, studentId: student.id, detail: "Opened case report" });
   const [items, audit] = await Promise.all([store.listActionItems({ caseId: id }), store.listAudit({ entityId: id, limit: 20 })]);

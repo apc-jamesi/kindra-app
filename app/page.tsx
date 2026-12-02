@@ -14,6 +14,7 @@ export default async function HomePage() {
   const user = await currentUser();
   const store = getStore();
   const [students, allCases, allItems, { alerts }] = await Promise.all([myStudents(user), store.listCases(), store.listActionItems(), visibleAlerts(user)]);
+  const unseen = (await store.listMentions({ studentIds: students.map((s) => s.id) })).filter((m) => !m.seenAt);
   const openAlerts = alerts.filter((a) => !a.resolvedAt);
   const waiting = openAlerts.filter((a) => needsAck(a) || a.guardianContact === "pending");
   const ids = new Set(students.map((s) => s.id));
@@ -27,6 +28,7 @@ export default async function HomePage() {
       openCases: m.openCases, openItems: m.openItems, overdue: m.overdue,
       latestConference: m.latestConference, latestConferenceLabel: m.latestConference ? formatDateTime(m.latestConference) : "",
       docStatus: m.docStatus,
+      notices: unseen.filter((n) => n.studentId === s.id).length,
     };
   });
 
@@ -43,8 +45,8 @@ export default async function HomePage() {
             Good day, {user.name}. <span className="font-serif font-normal italic text-brand">Let&apos;s follow through.</span>
           </h1>
         </div>
-        <Link href="/cases/new" className="btn-primary">
-          + New report
+        <Link href="/meetings/new" className="btn-primary">
+          + New meeting report
         </Link>
       </div>
 
@@ -88,7 +90,7 @@ export default async function HomePage() {
                     <strong>{s.name}</strong> · {c.caseType} · conference {formatDateTime(c.conferenceAt)} ·{" "}
                     <span className="text-late-text">{timeliness(c).label}</span>
                   </span>
-                  <Link href={`/cases/new?student=${s.id}&case=${c.id}`} className="btn-ghost py-1">
+                  <Link href={`/students/${s.id}/report/new?case=${c.id}`} className="btn-ghost py-1">
                     Write report
                   </Link>
                 </li>

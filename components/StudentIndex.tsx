@@ -18,6 +18,8 @@ export interface IndexRow {
   latestConference: string | null;
   latestConferenceLabel: string;
   docStatus: "Within 24 h" | "Late or pending" | "No cases";
+  /** Homeroom meeting notices not yet reviewed (ADR 0008). */
+  notices: number;
 }
 
 type SortKey = "id" | "name" | "grade" | "openCases" | "openItems" | "overdue" | "latestConference" | "docStatus" | "sensitivity";
@@ -45,7 +47,15 @@ export default function StudentIndex({ rows }: { rows: IndexRow[] }) {
     return rows
       .filter((r) => !query || `${r.id} ${r.name} ${r.section}`.toLowerCase().includes(query))
       .filter((r) =>
-        filter === "open" ? r.openCases > 0 : filter === "doc" ? r.docStatus === "Late or pending" : filter === "overdue" ? r.overdue > 0 : true,
+        filter === "open"
+          ? r.openCases > 0
+          : filter === "doc"
+            ? r.docStatus === "Late or pending"
+            : filter === "overdue"
+              ? r.overdue > 0
+              : filter === "notices"
+                ? r.notices > 0
+                : true,
       )
       .sort((a, b) => {
         const av = a[sort.key] ?? "";
@@ -71,6 +81,7 @@ export default function StudentIndex({ rows }: { rows: IndexRow[] }) {
           <option value="open">Has open cases</option>
           <option value="doc">Documentation late or pending</option>
           <option value="overdue">Has overdue action items</option>
+          <option value="notices">Has new meeting notices</option>
         </select>
         <span className="text-sm text-charcoal">
           {shown.length} of {rows.length}
@@ -104,7 +115,16 @@ export default function StudentIndex({ rows }: { rows: IndexRow[] }) {
                 onKeyDown={(e) => e.key === "Enter" && router.push(`/students/${r.id}`)}
               >
                 <td className="px-4 py-3 tabular-nums">{r.id}</td>
-                <td className="px-4 py-3 font-semibold">{r.name}</td>
+                <td className="px-4 py-3">
+                  <span className="font-semibold">{r.name}</span>
+                  {r.notices > 0 && (
+                    <span className="ml-2 align-middle">
+                      <Chip tone="due" attention>
+                        {r.notices} meeting notice{r.notices === 1 ? "" : "s"}
+                      </Chip>
+                    </span>
+                  )}
+                </td>
                 <td className="px-4 py-3">{r.grade} · {r.section}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{r.openCases}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{r.openItems}</td>

@@ -110,3 +110,11 @@
      - Frames identical to ffmpeg's packet MD5s for six files, including a 1-hour 1.75 GB video (155,041 frames).
      - Headless Edge on a test page serving the same modules: the 1-hour video's sound read in 13.8 s, 31 parts under 3.9 MB; the decoded MP4 part transcribed word for word via local `/api/transcribe`.
      - After the owner restarted the dev server: the Kindra wizard with the 1-hour 1.75 GB MP4 (placeholder transcription) took the sound out in about 11 s with WebCodecs (no fallback), and sent 31 parts (largest 3,839,244 bytes, all HTTP 200) in 28 s in total. Merged at the owner's request.
+   - 2026-12-02 `feature`: homeroom meetings (ADR 0008) on `feature/homeroom-meetings`, planned with the owner's answers.
+     - "New report" is now **Meetings**: a section meeting summary with announcements, issues (reach and what to watch), agreed section follow-ups (Reminders, "Homeroom") and students mentioned.
+     - Each mention becomes a notice on the student's profile (staff only), with Mark as seen and "Start a case report from this". Nothing is created automatically.
+     - The one-student case report moved to the profile (`/students/[id]/report/new`), and old links redirect.
+     - Three additive tables. Advisers may use the sections of their advisees; the counselor and guidance head may use all sections.
+     - Verified: `test:meetings` 19/19; `test:agent`, `test:mcp` and `test:audio` unchanged; headless Edge walkthrough of draft, approve, notices, mark seen, Reminders and phone width.
+     - One fictional meeting, M-B0F090 (11-STEM A), was left in the local database for the owner to look at.
+   - 2026-12-02 `feature`: voice notes (ADR 0007 addendum), added to PR #16 because they live in the shared input step. **Record your voice** in "Record or upload" records in the browser, then transcribes automatically with a dictation hint. Further notes are appended, and the last one can be played back. Verified in headless Edge with a fake microphone: record, pause and resume, stop and transcribe (16 s in about 3 s), append, and the blocked and missing microphone messages. tsc and eslint pass.

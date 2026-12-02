@@ -7,7 +7,8 @@ import { isOverdue } from "@/lib/metrics";
 import { currentUser, myStudents } from "@/lib/session";
 import { getStore } from "@/lib/store";
 import type { ActionItem } from "@/lib/types";
-import { toItemRows } from "@/lib/views";
+import { mySections } from "@/lib/meetings";
+import { toItemRows, toMeetingActionRows } from "@/lib/views";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,12 @@ export default async function RemindersPage() {
   const user = await currentUser();
   const students = await myStudents(user);
   const names = new Map(students.map((s) => [s.id, s.name]));
-  const items = (await getStore().listActionItems()).filter((i) => names.has(i.studentId) && i.status !== "Done");
+  const store = getStore();
+  const items = (await store.listActionItems()).filter((i) => names.has(i.studentId) && i.status !== "Done");
+  // Section follow-ups from homeroom meetings (ADR 0008), overdue first.
+  const homeroom = (await store.listMeetingActions({ sections: await mySections(store, user) }))
+    .filter((a) => a.status !== "Done")
+    .sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a)) || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));
   const today = nowManila().date;
   const week = addDays(today, 7);
   const links = await trackerLinks([...new Set(students.map((s) => s.section))].sort());
@@ -41,7 +47,9 @@ export default async function RemindersPage() {
         <h1 className="text-3xl font-bold">
           Reminders <span className="font-serif font-normal italic text-brand">Nothing slips.</span>
         </h1>
-        <p className="mt-1 text-sm text-charcoal">Open action items for your students, by due date. Change a status here and it updates everywhere.</p>
+        <p className="mt-1 text-sm text-charcoal">
+          Open action items for your students, by due date, and your sections&apos; homeroom follow-ups. Change a status here and it updates everywhere.
+        </p>
       </div>
       {config.sheetsConfigured && <SheetSyncPanel links={links.map(({ section, url }) => ({ section, url }))} />}
       {groups.map((g) => (
@@ -52,6 +60,12 @@ export default async function RemindersPage() {
           <ActionItemsTable items={toItemRows(g.items).map((r, i) => ({ ...r, studentId: g.items[i].studentId, studentName: names.get(g.items[i].studentId) }))} />
         </section>
       ))}
+      <section className="card border-t-2 border-t-gold">
+        <h2 className="mb-3 text-lg font-bold">
+          Homeroom <span className="text-sm font-normal text-charcoal">· {homeroom.length} · Section follow-ups agreed in meetings</span>
+        </h2>
+        <ActionItemsTable items={toMeetingActionRows(homeroom)} endpoint="/api/meeting-actions" caseHeading="Meeting" />
+      </section>
     </div>
   );
 }
