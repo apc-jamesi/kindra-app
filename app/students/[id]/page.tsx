@@ -7,6 +7,7 @@ import { CONCERN_RULES, escalateMinutes, isStaff, runEscalations } from "@/lib/a
 import { toAlertRow } from "@/lib/alertViews";
 import { Chip, ConcernChips, Kpi, SensitivityChip, TimelinessChip } from "@/components/Chips";
 import ContactUpdateForm from "@/components/ContactUpdateForm";
+import MentionNotices from "@/components/MentionNotices";
 import NoAccess from "@/components/NoAccess";
 import { config } from "@/lib/config";
 import { formatDateTime, formatDay } from "@/lib/format";
@@ -27,12 +28,27 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
 
   const store = getStore();
   await runEscalations(store);
-  const [cases, items, changes, alerts] = await Promise.all([
+  const [cases, items, changes, alerts, mentions, meetings] = await Promise.all([
     store.listCases({ studentId: id }),
     store.listActionItems({ studentId: id }),
     store.listContactChanges(id),
     store.listAlerts({ studentId: id }),
+    store.listMentions({ studentId: id }),
+    store.listMeetings({ sections: [student.section] }),
   ]);
+  // Notices from homeroom meetings (ADR 0008): new ones first.
+  const meetingById = new Map(meetings.map((m) => [m.id, m]));
+  const notices = mentions
+    .flatMap((n) => {
+      const m = meetingById.get(n.meetingId);
+      return m
+        ? [{
+            id: n.id, meetingId: m.id, meetingTitle: m.title, heldLabel: formatDateTime(m.heldAt), section: m.section, said: n.said,
+            seenLabel: n.seenAt ? `Seen by ${n.seenBy} · ${formatDay(n.seenAt.slice(0, 10))}` : null,
+          }]
+        : [];
+    })
+    .sort((a, b) => Number(Boolean(a.seenLabel)) - Number(Boolean(b.seenLabel)));
   const concernOptions = URGENT_CONCERNS.map((c) => ({
     value: c, label: CONCERN_RULES[c].label, level: CONCERN_RULES[c].level,
     familyPolicy: CONCERN_RULES[c].guardianPolicy, firstStep: CONCERN_RULES[c].firstStep,
@@ -84,7 +100,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         </div>
         <div className="flex items-center gap-3">
           <SensitivityChip value={student.sensitivity} />
-          <Link href={`/cases/new?student=${student.id}`} className="btn-primary">
+          <Link href={`/students/${student.id}/report/new`} className="btn-primary">
             + New report
           </Link>
         </div>
@@ -107,7 +123,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         <h2 className="text-lg font-bold">Cases</h2>
         {cases.length === 0 ? (
           <p className="mt-2 text-sm text-charcoal">
-            No cases yet. Being mentioned in another student&apos;s report does not add a case here.
+            No cases yet. Being mentioned in another student&apos;s report or a homeroom meeting does not add a case here.
           </p>
         ) : (
           <div className="mt-3 overflow-x-auto">
@@ -136,7 +152,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
                     <td className="whitespace-nowrap px-4 py-3">{formatDateTime(c.conferenceAt)}</td>
                     <td className="whitespace-nowrap px-4 py-3">
                       {c.documentedAt ? formatDateTime(c.documentedAt) : (
-                        <Link href={`/cases/new?student=${student.id}&case=${c.id}`} className="btn-ghost py-1">Write report</Link>
+                        <Link href={`/students/${student.id}/report/new?case=${c.id}`} className="btn-ghost py-1">Write report</Link>
                       )}
                     </td>
                     <td className="px-4 py-3"><TimelinessChip t={timeliness(c)} /></td>
@@ -152,6 +168,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
+          {notices.length > 0 && <MentionNotices studentId={student.id} notices={notices} />}
           <section className="card">
             <h2 className="mb-3 text-lg font-bold">Action items</h2>
             <ActionItemsTable items={toItemRows(items)} />

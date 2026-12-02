@@ -3,7 +3,18 @@ import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
 import { SEED_STUDENTS, seedActionItems, seedAlerts, seedAudit, seedCases, seedMessages } from "../seed";
-import type { ActionItem, AlertMessage, AuditEntry, CaseRecord, ContactChange, Student, UrgentAlert } from "../types";
+import type {
+  ActionItem,
+  AlertMessage,
+  AuditEntry,
+  CaseRecord,
+  ContactChange,
+  MeetingAction,
+  MeetingMention,
+  MeetingRecord,
+  Student,
+  UrgentAlert,
+} from "../types";
 import type { Store } from "./types";
 
 /** Sample-mode store: one JSON file in .data/ (gitignored). Fictional data only. */
@@ -16,6 +27,10 @@ interface Db {
   audit: AuditEntry[];
   alerts: UrgentAlert[];
   messages: AlertMessage[];
+  /** Added with homeroom meetings (ADR 0008); older files lack them, so they default to empty instead of reseeding. */
+  meetings?: MeetingRecord[];
+  meetingActions?: MeetingAction[];
+  mentions?: MeetingMention[];
 }
 
 const VERSION = 3; // 3: urgent alerts + outbox
@@ -172,6 +187,61 @@ export const localStore: Store = {
     if (!messages.length) return;
     await mutate((db) => {
       db.messages.push(...messages);
+    });
+  },
+
+  async listMeetings(filter = {}) {
+    return ((await load()).meetings ?? [])
+      .filter((m) => !filter.sections || filter.sections.includes(m.section))
+      .sort(desc((m) => m.heldAt));
+  },
+  async getMeeting(id) {
+    return ((await load()).meetings ?? []).find((m) => m.id === id) ?? null;
+  },
+  async addMeeting(meeting, actions, mentions) {
+    await mutate((db) => {
+      (db.meetings ??= []).push(meeting);
+      (db.meetingActions ??= []).push(...actions);
+      (db.mentions ??= []).push(...mentions);
+    });
+  },
+  async listMeetingActions(filter = {}) {
+    return ((await load()).meetingActions ?? []).filter(
+      (a) => (!filter.meetingId || a.meetingId === filter.meetingId) && (!filter.sections || filter.sections.includes(a.section)),
+    );
+  },
+  async getMeetingAction(id) {
+    return ((await load()).meetingActions ?? []).find((a) => a.id === id) ?? null;
+  },
+  async updateMeetingAction(id, patch) {
+    return mutate((db) => {
+      const a = (db.meetingActions ?? []).find((x) => x.id === id);
+      if (!a) throw new Error("Meeting action not found");
+      Object.assign(a, patch);
+      return a;
+    });
+  },
+  async listMentions(filter = {}) {
+    const db = await load();
+    const heldAt = new Map((db.meetings ?? []).map((m) => [m.id, m.heldAt]));
+    return (db.mentions ?? [])
+      .filter(
+        (m) =>
+          (!filter.studentId || m.studentId === filter.studentId) &&
+          (!filter.meetingId || m.meetingId === filter.meetingId) &&
+          (!filter.studentIds || filter.studentIds.includes(m.studentId)),
+      )
+      .sort(desc((m) => heldAt.get(m.meetingId) ?? ""));
+  },
+  async getMention(id) {
+    return ((await load()).mentions ?? []).find((m) => m.id === id) ?? null;
+  },
+  async markMentionSeen(id, at, by) {
+    return mutate((db) => {
+      const m = (db.mentions ?? []).find((x) => x.id === id);
+      if (!m) throw new Error("Mention not found");
+      if (!m.seenAt) Object.assign(m, { seenAt: at, seenBy: by });
+      return m;
     });
   },
 

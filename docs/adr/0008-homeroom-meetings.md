@@ -1,0 +1,71 @@
+# ADR 0008: Homeroom meetings, with student notices
+
+- Status: Accepted (2026-12-02)
+- Context:
+  - Every report in Kindra belonged to exactly one student (a case). The owner tested a real homeroom recording, an adviser speaking to the whole section, and the wizard still asked "Save to whose case history?".
+  - Kindra is a homeroom app, so whole-section meetings need their own report.
+  - The owner asked for:
+    - a meeting summary from recordings or notes;
+    - insights on the issues raised;
+    - a notice on a student's profile when they are named in a meeting;
+    - the one-student case report to move inside the student's profile.
+- Decisions, from the owner's answers:
+  - **"New report" in the menu is now Meetings.** The menu is Students · Meetings · Alerts · Reminders · Audit log.
+    - `/meetings` lists the meeting reports of the user's sections, filterable when the user has several.
+    - `/meetings/new` starts one.
+    - `/meetings/[id]` shows it.
+  - **A meeting belongs to one section.**
+    - Advisers may use any section that one of their advisees is in; an adviser can have more than one.
+    - The guidance counselor and guidance head may use every section.
+    - Students never sign in to Kindra.
+  - **The report contains:**
+    - a title;
+    - a summary;
+    - announcements;
+    - issues raised, each with how widely it applies ("reach") and what to watch, as preliminary insights;
+    - agreed actions;
+    - the students mentioned.
+
+    Every item cites the transcript paragraphs it comes from, like case reports. Insights are per meeting for now; trends across meetings can come later.
+  - **Same privacy pipeline as case drafts.**
+    - `lib/redact` replaces every roster name, nickname, ID and phone number before the AI sees the text, and the identifier guardrail runs before the call.
+    - The model (`MEETING_PROMPT`, `MeetingDraftSchema`) writes what was said about each placeholder.
+    - Names are restored only in the response to the adviser.
+    - In sample mode (no OpenAI key), only the mentions are found and the adviser writes the summary.
+  - **Mentions become notices, and nothing else.**
+    - On approval, each confirmed student of the section gets a "Mentioned in homeroom meetings" notice on their profile, with the words the adviser approved, visible only to staff who can open that profile.
+    - Staff mark it seen; the first reviewer and time are kept.
+    - A "Start a case report from this" button opens the student's case report with the cited meeting paragraphs as starting notes.
+    - Kindra never creates cases or action items by itself.
+    - Unseen notices are counted on the adviser's Students menu item and shown on the Students list (with a filter). Counselors are not badged for every student in the school.
+  - **Agreed actions are section follow-ups.** They are stored separately from student action items, appear in Reminders under "Homeroom", and count toward the Reminders badge when overdue. They don't appear on student profiles.
+  - **The one-student case report moved into the profile** at `/students/[id]/report/new`, with `?case=` to complete a pending conference and `?mention=` to start from a notice. Old `/cases/new` links redirect there, or to the student list.
+  - **One input step for both wizards.** `components/SourceInput.tsx` holds written notes, the recording or video upload (ADR 0007) and samples. The transcriber gets a meeting-specific hint for meetings.
+- Data:
+  - Three new tables in `db/schema.sql` (mirrored in `supabase/schema.sql`):
+    - `meetings`: report JSON and transcript; audio is never stored;
+    - `meeting_actions`;
+    - `meeting_mentions`: with `seen_at` and `seen_by`.
+  - They are additive: existing cases and action items are untouched, so the Hermes agent API, the Google Sheet sync and the student timeline are unaffected.
+  - The local JSON store keeps its data version and treats the new lists as empty.
+  - The Supabase store implements the same methods, removing a half-saved meeting if inserting its actions or mentions fails; it is not exercised in this project.
+- Consequences:
+  - The preview and production deployments share the Neon database, and `vercel-build` applies the schema. The first preview build creates the new tables in the shared database. This is safe because nothing is dropped or changed.
+  - Meeting actions are not visible to the Telegram bot (it lists student action items only). Adding them is a separate change to the agent API.
+  - Meeting reports are not saved to Drive or the section Sheet yet.
+- Verified (2026-12-02, against local Kindra started with `npm run dev:test`):
+  - `npm run test:meetings`: 19/19. It covers:
+    - drafting the fictional sample (no roster name reaches the AI; Jana, "Migs" and "Andi" are found);
+    - another adviser refused for drafting, approving, viewing, follow-ups and notices;
+    - approval rejected for unconfirmed checks, a student of another section, duplicate notices, or a future date;
+    - the meeting, follow-ups and notices saved together and audited;
+    - Reminders listing and status change;
+    - notice shown, prefilled case report, mark seen (first reviewer kept);
+    - old links redirecting.
+  - Regression: `test:agent` 10/10, `test:mcp` 10/10, `test:audio` 20/20.
+  - Headless Edge as adviser A:
+    - sample meeting drafted by OpenAI (3 announcements, 5 issues, 5 actions, 3 mentions), checks ticked, approved;
+    - the menu showed "Students 3", and each student was marked on the list;
+    - Mark as seen showed the toast and the badge dropped to 2;
+    - Reminders showed "Homeroom · 5";
+    - no sideways scrolling at phone width.

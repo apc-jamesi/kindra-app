@@ -20,11 +20,12 @@ export function timeliness(c: CaseRecord, now = new Date()): Timeliness {
   return { key: "late", hours, label: `Late (${days} day${days === 1 ? "" : "s"})` };
 }
 
-export function isOverdue(item: ActionItem, now = new Date()) {
+/** Works for student action items and meeting follow-ups alike (both have a due date and a status). */
+export function isOverdue(item: Pick<ActionItem, "dueDate" | "status">, now = new Date()) {
   return Boolean(item.dueDate) && item.status !== "Done" && new Date(`${item.dueDate}T23:59:59+08:00`) < now;
 }
 
-export function daysOverdue(item: ActionItem, now = new Date()) {
+export function daysOverdue(item: Pick<ActionItem, "dueDate">, now = new Date()) {
   return Math.max(0, Math.floor((now.getTime() - new Date(`${item.dueDate}T23:59:59+08:00`).getTime()) / (24 * HOUR)) + 1);
 }
 

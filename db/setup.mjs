@@ -62,7 +62,7 @@ try {
   const db = new pg.Client({ connectionString: url });
   await db.connect();
   if (reset) {
-    await db.query("drop table if exists alert_messages, urgent_alerts, audit_log, contact_changes, action_items, cases, students cascade");
+    await db.query("drop table if exists meeting_mentions, meeting_actions, meetings, alert_messages, urgent_alerts, audit_log, contact_changes, action_items, cases, students cascade");
     console.log("Dropped Kindra tables");
   }
   await db.query(readFileSync(join(root, "db", "schema.sql"), "utf8"));

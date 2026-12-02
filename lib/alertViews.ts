@@ -1,5 +1,6 @@
 import "server-only";
 import { CONCERN_RULES, isOpen, isStaff, needsAck, runEscalations } from "./alerts";
+import { mySections } from "./meetings";
 import { isOverdue } from "./metrics";
 import { myStudents } from "./session";
 import { getStore } from "./store";
@@ -17,10 +18,17 @@ export async function visibleAlerts(user: User) {
 
 /** Badge counts for the header. */
 export async function navCounts(user: User) {
-  const [{ alerts, students }, items] = await Promise.all([visibleAlerts(user), getStore().listActionItems()]);
+  const store = getStore();
+  const [{ alerts, students }, items, sections] = await Promise.all([visibleAlerts(user), store.listActionItems(), mySections(store, user)]);
+  const [mentions, meetingActions] = await Promise.all([
+    // Advisers are the ones who check on their advisees; staff see every student, so they are not badged for all of them.
+    user.role === "adviser" ? store.listMentions({ studentIds: [...students.keys()] }) : Promise.resolve([]),
+    store.listMeetingActions({ sections }),
+  ]);
   return {
     alerts: alerts.filter((a) => (isStaff(user) ? needsAck(a) || a.guardianContact === "pending" : isOpen(a))).length,
-    overdue: items.filter((i) => students.has(i.studentId) && isOverdue(i)).length,
+    overdue: items.filter((i) => students.has(i.studentId) && isOverdue(i)).length + meetingActions.filter((a) => isOverdue(a)).length,
+    notices: mentions.filter((m) => !m.seenAt).length,
   };
 }
 

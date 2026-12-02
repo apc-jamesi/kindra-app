@@ -38,12 +38,12 @@ const DOT = { on: "bg-ok-bg", off: "bg-white/30", simulated: "bg-gold" } as cons
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Null on the sign-in page; middleware keeps every other page behind sign-in.
   const user = await signedInUser();
-  const counts = user ? await navCounts(user) : { alerts: 0, overdue: 0 };
+  const counts = user ? await navCounts(user) : { alerts: 0, overdue: 0, notices: 0 };
   const nav: [string, string, number][] = [
-    ["/", "Students", 0],
+    ["/", "Students", counts.notices],
+    ["/meetings", "Meetings", 0],
     ["/alerts", "Alerts", counts.alerts],
     ["/reminders", "Reminders", counts.overdue],
-    ["/cases/new", "New report", 0],
     ["/audit", "Audit log", 0],
   ];
   return (

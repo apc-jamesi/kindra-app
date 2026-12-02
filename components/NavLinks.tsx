@@ -8,7 +8,6 @@ type Item = [href: string, label: string, count: number];
 
 /** Which menu item a path belongs to. Case and student pages sit under "Students"; the outbox under "Alerts". */
 function activeHref(pathname: string, items: Item[]): string | null {
-  if (pathname === "/cases/new") return "/cases/new";
   if (pathname === "/" || pathname.startsWith("/students") || pathname.startsWith("/cases/")) return "/";
   if (pathname.startsWith("/outbox")) return "/alerts";
   return items.find(([href]) => href !== "/" && pathname.startsWith(href))?.[0] ?? null;

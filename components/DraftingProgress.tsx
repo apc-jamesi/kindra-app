@@ -3,18 +3,19 @@
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 
-/** What the draft request really does on the server (app/api/draft), in order. */
-const STEPS = [
+/** What the draft request really does on the server (app/api/draft, app/api/meetings/draft), in order. */
+const steps = (what: string) => [
   "Removing names, IDs and phone numbers",
-  "Drafting the report from your notes",
+  `Drafting the ${what} from your notes`,
   "Linking each statement to the paragraph it came from",
 ];
 
 /**
- * Shown while the AI drafts a report. The steps advance on a timer as a guide to what is happening, and the last
- * one stays active until the server answers. No duration is promised.
+ * Shown while the AI drafts a report or meeting summary. The steps advance on a timer as a guide to what is happening,
+ * and the last one stays active until the server answers. No duration is promised.
  */
-export default function DraftingProgress() {
+export default function DraftingProgress({ what = "report" }: { what?: "report" | "summary" }) {
+  const STEPS = steps(what);
   const [at, setAt] = useState(0);
   useEffect(() => {
     const t = window.setInterval(() => setAt((i) => Math.min(i + 1, STEPS.length - 1)), 2200);
@@ -24,7 +25,7 @@ export default function DraftingProgress() {
   return (
     <div className="animate-unfold space-y-3 border-t-2 border-t-gold pt-4" role="status" aria-live="polite">
       <p className="font-display text-sm font-bold text-ink">
-        Kindra is drafting <span className="font-serif font-normal italic text-brand">your report.</span>
+        Kindra is drafting <span className="font-serif font-normal italic text-brand">your {what}.</span>
       </p>
       <div className="load-sweep" aria-hidden />
       <ol className="space-y-2 text-sm">

@@ -21,9 +21,22 @@ export interface ItemRow {
   /** Shown on cross-student lists such as Reminders. */
   studentId?: string;
   studentName?: string;
+  /** Where the case column links (default: the case report). Meeting follow-ups link to their meeting. */
+  caseHref?: string;
 }
 
-export default function ActionItemsTable({ items, showCase = true }: { items: ItemRow[]; showCase?: boolean }) {
+export default function ActionItemsTable({
+  items,
+  showCase = true,
+  endpoint = "/api/action-items",
+  caseHeading = "Case",
+}: {
+  items: ItemRow[];
+  showCase?: boolean;
+  /** Status API: student action items, or meeting follow-ups (/api/meeting-actions). */
+  endpoint?: string;
+  caseHeading?: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +56,7 @@ export default function ActionItemsTable({ items, showCase = true }: { items: It
     const previous = item?.status;
     setBusy(id);
     setError(null);
-    const res = await fetch(`/api/action-items/${id}`, {
+    const res = await fetch(`${endpoint}/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
@@ -130,7 +143,7 @@ export default function ActionItemsTable({ items, showCase = true }: { items: It
             <p className="text-xs text-charcoal">
               {showCase && (
                 <>
-                  <Link href={`/cases/${it.caseId}`} className="text-brand underline-offset-2 hover:underline">
+                  <Link href={it.caseHref ?? `/cases/${it.caseId}`} className="text-brand underline-offset-2 hover:underline">
                     {it.caseId}
                   </Link>
                   {" · "}
@@ -152,7 +165,7 @@ export default function ActionItemsTable({ items, showCase = true }: { items: It
           <thead className="text-left text-xs text-charcoal">
             <tr>
               <th className="px-3 py-2 font-semibold">Action</th>
-              {showCase && <th className="px-3 py-2 font-semibold">Case</th>}
+              {showCase && <th className="px-3 py-2 font-semibold">{caseHeading}</th>}
               <th className="px-3 py-2 font-semibold">Owner</th>
               <th className="px-3 py-2 font-semibold">Due</th>
               <th className="px-3 py-2 font-semibold">Status</th>
@@ -169,7 +182,7 @@ export default function ActionItemsTable({ items, showCase = true }: { items: It
                 </td>
                 {showCase && (
                   <td className="whitespace-nowrap px-3 py-2.5">
-                    <Link href={`/cases/${it.caseId}`} className="text-brand underline-offset-2 hover:underline">
+                    <Link href={it.caseHref ?? `/cases/${it.caseId}`} className="text-brand underline-offset-2 hover:underline">
                       {it.caseId}
                     </Link>
                   </td>

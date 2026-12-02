@@ -24,7 +24,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "The recording is larger than 25 MB." }, { status: 413 });
   }
   try {
-    return NextResponse.json({ text: await transcribeWithOpenAI(file) });
+    const kind = form?.get("kind") === "meeting" ? "meeting" : "conference";
+    return NextResponse.json({ text: await transcribeWithOpenAI(file, kind) });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     return NextResponse.json({ error: `Transcription failed: ${message}` }, { status: 502 });

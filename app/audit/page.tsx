@@ -7,7 +7,15 @@ import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-const TONE = { approved: "ok", viewed: "neutral", notification: "brand", "status changed": "due" } as const;
+const TONE = {
+  approved: "ok",
+  "meeting approved": "ok",
+  viewed: "neutral",
+  notification: "brand",
+  "mentioned in meeting": "brand",
+  "mention reviewed": "neutral",
+  "status changed": "due",
+} as const;
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ student?: string }> }) {
   const { student: studentFilter } = await searchParams;
@@ -52,6 +60,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                   <td className="whitespace-nowrap px-4 py-2.5">
                     {e.entityType === "case" || e.entityType === "notification" ? (
                       <Link href={`/cases/${e.entityId}`} className="text-brand hover:underline">{e.entityId}</Link>
+                    ) : e.entityType === "meeting" ? (
+                      <Link href={`/meetings/${e.entityId}`} className="text-brand hover:underline">{e.entityId}</Link>
                     ) : (
                       <span className="text-charcoal">{e.entityType}</span>
                     )}

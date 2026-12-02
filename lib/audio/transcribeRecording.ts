@@ -127,11 +127,15 @@ async function decode(file: File): Promise<{ samples: Int16Array; seconds: numbe
   return { samples: mixToMono(channels), seconds: buffer.duration };
 }
 
-async function sendPart(wav: Uint8Array<ArrayBuffer>, index: number, signal: AbortSignal): Promise<string> {
+/** What is being recorded; it tunes the transcriber's hint (who is speaking, in what setting). */
+export type RecordingKind = "conference" | "meeting";
+
+async function sendPart(wav: Uint8Array<ArrayBuffer>, index: number, signal: AbortSignal, kind: RecordingKind): Promise<string> {
   let lastError = "Transcription failed.";
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     const body = new FormData();
     body.append("audio", new Blob([wav], { type: "audio/wav" }), `part-${index + 1}.wav`);
+    body.append("kind", kind);
     let res: Response;
     try {
       res = await fetch("/api/transcribe", { method: "POST", body, signal });
@@ -164,7 +168,12 @@ function wait(ms: number, signal: AbortSignal) {
  */
 export async function transcribeRecording(
   file: File,
-  { signal, onProgress, cache }: { signal: AbortSignal; onProgress: (p: Progress) => void; cache: PartCache },
+  {
+    signal,
+    onProgress,
+    cache,
+    kind = "conference",
+  }: { signal: AbortSignal; onProgress: (p: Progress) => void; cache: PartCache; kind?: RecordingKind },
 ): Promise<string> {
   if (cache.key !== recordingKey(file)) {
     cache.key = recordingKey(file);
@@ -190,7 +199,7 @@ export async function transcribeRecording(
       if (cache.texts.has(i)) continue;
       const slice = samples.subarray(parts[i][0], parts[i][1]);
       try {
-        const text = isSilent(slice, PART_RATE) ? "" : await sendPart(encodeWav(slice, PART_RATE), i, signal);
+        const text = isSilent(slice, PART_RATE) ? "" : await sendPart(encodeWav(slice, PART_RATE), i, signal, kind);
         cache.texts.set(i, text);
       } catch (err) {
         failed = true;

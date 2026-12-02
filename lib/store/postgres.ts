@@ -1,7 +1,18 @@
 import "server-only";
 import { Pool, types, type PoolClient } from "pg";
 import { SEED_STUDENTS, seedActionItems, seedAlerts, seedAudit, seedCases, seedMessages } from "../seed";
-import type { ActionItem, AlertMessage, AuditEntry, CaseRecord, ContactChange, Student, UrgentAlert } from "../types";
+import type {
+  ActionItem,
+  AlertMessage,
+  AuditEntry,
+  CaseRecord,
+  ContactChange,
+  MeetingAction,
+  MeetingMention,
+  MeetingRecord,
+  Student,
+  UrgentAlert,
+} from "../types";
 import type { Store } from "./types";
 
 /*
@@ -64,6 +75,18 @@ const toMessage = (r: any): AlertMessage => ({
   id: r.id, alertId: r.alert_id, studentId: r.student_id, recipient: r.recipient, channel: r.channel,
   toName: r.to_name, toPhone: r.to_phone, text: r.text, delivery: r.delivery, at: r.at,
 });
+const toMeeting = (r: any): MeetingRecord => ({
+  id: r.id, section: r.section, title: r.title, heldAt: r.held_at, sourceType: r.source_type, preparedBy: r.prepared_by,
+  approvedBy: r.approved_by, approvedAt: r.approved_at, report: r.report, sourceParagraphs: r.source_paragraphs ?? [],
+  createdBy: r.created_by,
+});
+const toMeetingAction = (r: any): MeetingAction => ({
+  id: r.id, meetingId: r.meeting_id, section: r.section, action: r.action, owner: r.owner, dueDate: r.due_date,
+  dueText: r.due_text, status: r.status, src: r.src ?? [], updatedAt: r.updated_at, updatedBy: r.updated_by,
+});
+const toMention = (r: any): MeetingMention => ({
+  id: r.id, meetingId: r.meeting_id, studentId: r.student_id, said: r.said, src: r.src ?? [], seenAt: r.seen_at, seenBy: r.seen_by,
+});
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 const CASE_COLS = "id, student_id, case_type, conference_at, documented_at, status, status_note, next_review, source_type, prepared_by, reviewed_by, report, source_paragraphs";
@@ -80,6 +103,14 @@ const alertParams = (a: UrgentAlert) => [
 ];
 const MSG_COLS = "id, alert_id, student_id, recipient, channel, to_name, to_phone, text, delivery, at";
 const msgParams = (m: AlertMessage) => [m.id, m.alertId, m.studentId, m.recipient, m.channel, m.toName, m.toPhone, m.text, m.delivery, m.at];
+const MEETING_COLS = "id, section, title, held_at, source_type, prepared_by, approved_by, approved_at, report, source_paragraphs, created_by";
+const meetingParams = (m: MeetingRecord) => [
+  m.id, m.section, m.title, m.heldAt, m.sourceType, m.preparedBy, m.approvedBy, m.approvedAt, json(m.report), json(m.sourceParagraphs), m.createdBy,
+];
+const MACTION_COLS = "id, meeting_id, section, action, owner, due_date, due_text, status, src, updated_at, updated_by";
+const mactionParams = (a: MeetingAction) => [a.id, a.meetingId, a.section, a.action, a.owner, a.dueDate, a.dueText, a.status, json(a.src), a.updatedAt, a.updatedBy];
+const MENTION_COLS = "id, meeting_id, student_id, said, src, seen_at, seen_by";
+const mentionParams = (m: MeetingMention) => [m.id, m.meetingId, m.studentId, m.said, json(m.src), m.seenAt, m.seenBy];
 const placeholders = (n: number) => Array.from({ length: n }, (_, i) => `$${i + 1}`).join(", ");
 
 /** Seeds the fictional demo data the first time the app talks to an empty database. */
@@ -218,6 +249,71 @@ export const postgresStore: Store = {
   },
   async addMessages(messages) {
     for (const m of messages) await q(`insert into alert_messages (${MSG_COLS}) values (${placeholders(10)})`, msgParams(m));
+  },
+
+  async listMeetings(filter = {}) {
+    await ensureSeeded();
+    return (
+      await q("select * from meetings where ($1::text[] is null or section = any($1)) order by held_at desc", [filter.sections ?? null])
+    ).map(toMeeting);
+  },
+  async getMeeting(id) {
+    const [r] = await q("select * from meetings where id = $1", [id]);
+    return r ? toMeeting(r) : null;
+  },
+  async addMeeting(meeting, actions, mentions) {
+    const client = await pool().connect();
+    try {
+      await client.query("begin");
+      await q(`insert into meetings (${MEETING_COLS}) values (${placeholders(11)})`, meetingParams(meeting), client);
+      for (const a of actions) await q(`insert into meeting_actions (${MACTION_COLS}) values (${placeholders(11)})`, mactionParams(a), client);
+      for (const m of mentions) await q(`insert into meeting_mentions (${MENTION_COLS}) values (${placeholders(7)})`, mentionParams(m), client);
+      await client.query("commit");
+    } catch (err) {
+      await client.query("rollback");
+      throw err;
+    } finally {
+      client.release();
+    }
+  },
+  async listMeetingActions(filter = {}) {
+    await ensureSeeded();
+    return (
+      await q(
+        "select * from meeting_actions where ($1::text is null or meeting_id = $1) and ($2::text[] is null or section = any($2)) order by due_date asc nulls last, id",
+        [filter.meetingId ?? null, filter.sections ?? null],
+      )
+    ).map(toMeetingAction);
+  },
+  async getMeetingAction(id) {
+    const [r] = await q("select * from meeting_actions where id = $1", [id]);
+    return r ? toMeetingAction(r) : null;
+  },
+  async updateMeetingAction(id, patch) {
+    return toMeetingAction(
+      await one("update meeting_actions set status = $2, updated_at = $3, updated_by = $4 where id = $1 returning *", [id, patch.status, patch.updatedAt, patch.updatedBy]),
+    );
+  },
+  async listMentions(filter = {}) {
+    await ensureSeeded();
+    return (
+      await q(
+        `select mm.* from meeting_mentions mm join meetings m on m.id = mm.meeting_id
+         where ($1::text is null or mm.student_id = $1) and ($2::text is null or mm.meeting_id = $2) and ($3::text[] is null or mm.student_id = any($3))
+         order by m.held_at desc, mm.id`,
+        [filter.studentId ?? null, filter.meetingId ?? null, filter.studentIds ?? null],
+      )
+    ).map(toMention);
+  },
+  async getMention(id) {
+    const [r] = await q("select * from meeting_mentions where id = $1", [id]);
+    return r ? toMention(r) : null;
+  },
+  async markMentionSeen(id, at, by) {
+    await q("update meeting_mentions set seen_at = $2, seen_by = $3 where id = $1 and seen_at is null", [id, at, by]);
+    const r = await this.getMention(id);
+    if (!r) throw new Error("PostgreSQL: mention not found");
+    return r;
   },
 
   async addAudit(e) {

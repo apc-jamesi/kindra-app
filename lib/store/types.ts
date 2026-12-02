@@ -1,4 +1,15 @@
-import type { ActionItem, AlertMessage, AuditEntry, CaseRecord, ContactChange, Student, UrgentAlert } from "../types";
+import type {
+  ActionItem,
+  AlertMessage,
+  AuditEntry,
+  CaseRecord,
+  ContactChange,
+  MeetingAction,
+  MeetingMention,
+  MeetingRecord,
+  Student,
+  UrgentAlert,
+} from "../types";
 
 export type NewAudit = Omit<AuditEntry, "id" | "at">;
 
@@ -31,6 +42,19 @@ export interface Store {
   claimEscalation(id: string, at: string): Promise<boolean>;
   listMessages(filter?: { alertId?: string; limit?: number }): Promise<AlertMessage[]>;
   addMessages(messages: AlertMessage[]): Promise<void>;
+
+  /** Homeroom meetings (ADR 0008). `sections` limits results to those sections; omit it for all. */
+  listMeetings(filter?: { sections?: string[] }): Promise<MeetingRecord[]>;
+  getMeeting(id: string): Promise<MeetingRecord | null>;
+  /** Saves an approved meeting with its section actions and student mentions, all or nothing. */
+  addMeeting(meeting: MeetingRecord, actions: MeetingAction[], mentions: MeetingMention[]): Promise<void>;
+  listMeetingActions(filter?: { meetingId?: string; sections?: string[] }): Promise<MeetingAction[]>;
+  getMeetingAction(id: string): Promise<MeetingAction | null>;
+  updateMeetingAction(id: string, patch: Pick<MeetingAction, "status" | "updatedAt" | "updatedBy">): Promise<MeetingAction>;
+  listMentions(filter?: { studentId?: string; meetingId?: string; studentIds?: string[] }): Promise<MeetingMention[]>;
+  getMention(id: string): Promise<MeetingMention | null>;
+  /** Marks a notice seen. Returns it unchanged if it was already seen. */
+  markMentionSeen(id: string, at: string, by: string): Promise<MeetingMention>;
 
   addAudit(entry: NewAudit): Promise<void>;
   listAudit(filter?: { studentId?: string; entityId?: string; limit?: number }): Promise<AuditEntry[]>;

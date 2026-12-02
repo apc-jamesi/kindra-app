@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CATEGORIES, SPEAKERS } from "../types";
+import { CATEGORIES, ISSUE_REACH, SPEAKERS } from "../types";
 
 const Sourced = z.object({ text: z.string(), src: z.array(z.number().int()) });
 
@@ -23,5 +23,21 @@ export const ModelDraftSchema = z.object({
   statusNote: z.string(),
   checks: z.array(z.string()),
   contactChangeReported: z.boolean(),
+  ignoredInstruction: z.boolean(),
+});
+
+const Src = z.array(z.number().int());
+
+/** Structured Outputs contract for homeroom meeting summaries (ADR 0008). */
+export const MeetingDraftSchema = z.object({
+  title: z.string(),
+  participants: z.string(),
+  speakers: z.array(z.object({ p: z.number().int(), speaker: z.enum(SPEAKERS), inferred: z.boolean() })),
+  summary: Sourced,
+  announcements: z.array(Sourced),
+  issues: z.array(z.object({ title: z.string(), detail: z.string(), reach: z.enum(ISSUE_REACH), watch: z.string(), src: Src })),
+  actions: z.array(z.object({ action: z.string(), owner: z.string(), due: z.string(), src: Src })),
+  studentNotes: z.array(z.object({ token: z.string(), said: z.string(), src: Src })),
+  checks: z.array(z.string()),
   ignoredInstruction: z.boolean(),
 });

@@ -99,9 +99,51 @@ create table if not exists alert_messages (
   at timestamptz not null default now()
 );
 
+-- Homeroom meetings (ADR 0008): one section's meeting summary, its section follow-ups, and student mention notices.
+create table if not exists meetings (
+  id text primary key,
+  section text not null,
+  title text not null,
+  held_at timestamptz not null,
+  source_type text not null check (source_type in ('written', 'audio', 'manual')),
+  prepared_by text not null,
+  approved_by text not null,
+  approved_at timestamptz not null default now(),
+  report jsonb not null,                                -- summary, announcements, issues, speakers (with citations)
+  source_paragraphs jsonb not null default '[]',        -- transcript or notes; audio is never stored
+  created_by text not null                              -- Kindra user id of the approver
+);
+
+create table if not exists meeting_actions (
+  id text primary key,
+  meeting_id text not null references meetings(id),
+  section text not null,                                -- section follow-ups, not tied to one student
+  action text not null,
+  owner text not null default '',
+  due_date date,
+  due_text text not null default '',
+  status text not null default 'Open' check (status in ('Open', 'In progress', 'Done', 'Blocked')),
+  src jsonb not null default '[]',
+  updated_at timestamptz not null default now(),
+  updated_by text not null
+);
+
+create table if not exists meeting_mentions (
+  id text primary key,
+  meeting_id text not null references meetings(id),
+  student_id text not null references students(id),
+  said text not null,                                   -- adviser-approved; shown on the student's profile (staff only)
+  src jsonb not null default '[]',
+  seen_at timestamptz,
+  seen_by text
+);
+
 create index if not exists cases_student_idx on cases(student_id);
 create index if not exists items_student_idx on action_items(student_id);
 create index if not exists items_due_idx on action_items(due_date) where status <> 'Done';
 create index if not exists audit_student_idx on audit_log(student_id);
 create index if not exists alerts_open_idx on urgent_alerts(raised_at) where resolved_at is null;
 create index if not exists messages_alert_idx on alert_messages(alert_id);
+create index if not exists meetings_section_idx on meetings(section, held_at desc);
+create index if not exists meeting_actions_section_idx on meeting_actions(section) where status <> 'Done';
+create index if not exists meeting_mentions_student_idx on meeting_mentions(student_id);

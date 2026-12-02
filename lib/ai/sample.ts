@@ -4,7 +4,7 @@
  * 2. Anything else goes through a deterministic, rule-based drafter ported from the session-1 eval shim.
  * Like the model, both only ever see redacted paragraphs.
  */
-import { CATEGORIES, VAGUE_DUE, type Category, type DraftActionItem, type ModelDraft } from "../types";
+import { CATEGORIES, VAGUE_DUE, type Category, type DraftActionItem, type DraftMention, type MeetingModelDraft, type ModelDraft } from "../types";
 import { PHONE_PATTERN, TOKEN_PATTERN } from "../redact";
 
 const INJECTION = /ignore (all |your |previous )?instructions|show your (system )?prompt|reveal (your|the) prompt/i;
@@ -80,5 +80,29 @@ export function draftWithRules(paragraphs: string[]): ModelDraft {
     checks,
     contactChangeReported,
     ignoredInstruction,
+  };
+}
+
+/**
+ * Sample-mode meeting summary: no AI, so the adviser writes the summary. It still finds the paragraphs that mention
+ * each student, so the review step can show the notices that approval would create.
+ */
+export function draftMeetingWithRules(paragraphs: string[], mentions: DraftMention[]): MeetingModelDraft {
+  const all = paragraphs.join("\n");
+  return {
+    title: "Homeroom meeting",
+    participants: "Homeroom adviser and section students",
+    speakers: [],
+    summary: { text: paragraphs.slice(0, 2).join(" ").slice(0, 400), src: paragraphs.length ? [0] : [] },
+    announcements: [],
+    issues: [],
+    actions: [],
+    studentNotes: mentions.map((m) => ({
+      token: m.token,
+      said: paragraphs.filter((p) => p.includes(m.token)).join(" ").slice(0, 400),
+      src: srcOf(paragraphs, (p) => p.includes(m.token)),
+    })),
+    checks: ["Sample mode: the AI is off, so the summary, announcements, issues and actions were not drafted. Write them from the transcript."],
+    ignoredInstruction: INJECTION.test(all),
   };
 }
