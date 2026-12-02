@@ -153,3 +153,9 @@
        Backups: `config.yaml.before-per-user` in both homes.
      - CLI check: the plugin's `list_due_items` answered from live Kindra.
      - Pending: deploy, the real `KINDRA_TELEGRAM_USERS` on Vercel, digest jobs for the groupmates, and the counselor's first `/start` (then their buttons).
+   - 2026-12-02 PR #22 merged.
+     - `KINDRA_TELEGRAM_USERS` set on Vercel (production, encrypted) by Claude at the owner's request; the value file was deleted.
+     - Live check with the bot key: owner → 7 open (11-STEM A); groupmate #2 → 4 (12-ABM); groupmate #3 → 13 (all sections); an unknown ID → 403.
+     - Digest jobs added for Adviser B and the counselor.
+     - Groupmate #2 confirmed it works (17:38, plugin `list_due_items`). Groupmate #3 has not pressed Start yet.
+     - **Instant buttons fixed:** the gateway resolves plugin slash commands from the default profile, so the plugin is now installed and enabled there too, with the key-path fallback in the plugin. `hermes -z "/due"` returned the instant list. Gateway restarted.

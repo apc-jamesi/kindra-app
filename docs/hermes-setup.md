@@ -161,7 +161,7 @@ The Telegram bot (`kindra` profile) talks to the live site. The evals (`kindra-e
 The bot no longer acts for one adviser. A small Hermes plugin passes each sender's Telegram ID (as verified by Hermes) to Kindra, and Kindra maps it to a Kindra user (ADR 0004 addendum).
 
 1. **Kindra (Vercel, production):** set `KINDRA_TELEGRAM_USERS` to `<telegram id>=adviser-a,<telegram id>=adviser-b,<telegram id>=counselor`, then redeploy. Never commit real IDs.
-2. **Plugin:** copy `docs/hermes/plugin/kindra/` to `%LOCALAPPDATA%\hermes\profiles\kindra\plugins\kindra\`, then run `hermes -p kindra plugins enable kindra`.
+2. **Plugin:** copy `docs/hermes/plugin/kindra/` to `%LOCALAPPDATA%\hermes\profiles\kindra\plugins\kindra\`, then run `hermes -p kindra plugins enable kindra`. Also copy it to `%LOCALAPPDATA%\hermes\plugins\kindra\` and run `hermes plugins enable kindra`: the multiplexing gateway looks slash commands up in the **default** profile's plugins, so without this `/due` and the list buttons fall through to the AI (slower, a few cents each). The tools still come from the bot profile.
 3. **Bot profile `config.yaml`:**
    - `platform_toolsets` uses `kindra` instead of `kindra-followups` (telegram: `kindra` and `clarify`);
    - `mcp_servers.kindra-followups.enabled: false`, or the old single-adviser tools stay available;
