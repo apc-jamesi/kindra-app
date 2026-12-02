@@ -15,6 +15,7 @@
     "dev:test": "node scripts/dev-test.mjs",
     "test:agent": "node --test tests/agent-followups.test.mjs",
     "test:mcp": "node --test tests/mcp-followups.test.mjs",
+    "test:audio": "node --test tests/audio-parts.test.mjs",
     "eval:hermes": "node scripts/evals/run-hermes-evals.mjs"
   },
   "dependencies": {

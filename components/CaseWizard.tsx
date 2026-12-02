@@ -4,6 +4,8 @@ import DraftingProgress from "./DraftingProgress";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { formatDuration, MAX_RECORDING_SECONDS } from "@/lib/audio/parts";
+import { transcribeRecording, type PartCache, type Progress } from "@/lib/audio/transcribeRecording";
 import SourceChips from "./SourceChips";
 import Transcript from "./Transcript";
 import {
@@ -75,6 +77,11 @@ export default function CaseWizard(props: Props) {
   const [notes, setNotes] = useState("");
   const [audio, setAudio] = useState<File | null>(null);
   const [transcript, setTranscript] = useState<string | null>(null);
+  /** Long recordings are sent in parts; this drives the progress line and keeps finished parts so Transcribe can continue after a failure. */
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [transcribedNote, setTranscribedNote] = useState<string | null>(null);
+  const partCache = useRef<PartCache>({ key: "", texts: new Map() });
+  const abortRef = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState<null | "transcribing" | "drafting" | "saving">(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,19 +108,37 @@ export default function CaseWizard(props: Props) {
 
   async function transcribe() {
     if (!audio) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
     setBusy("transcribing");
     setError(null);
-    const body = new FormData();
-    body.append("audio", audio);
-    const res = await fetch("/api/transcribe", { method: "POST", body });
-    const data = await res.json().catch(() => ({}));
-    setBusy(null);
-    if (!res.ok) {
-      setError(data.error ?? "Transcription failed.");
+    setTranscribedNote(null);
+    try {
+      let seconds = 0;
+      const text = await transcribeRecording(audio, {
+        signal: controller.signal,
+        cache: partCache.current,
+        onProgress: (p) => {
+          if (p.phase === "transcribing") seconds = p.seconds;
+          setProgress(p);
+        },
+      });
+      setTranscript(text);
+      setTranscribedNote(
+        text ? `Transcribed ${formatDuration(seconds)} of audio.` : "No speech was found in this recording.",
+      );
+    } catch (err) {
+      if (controller.signal.aborted) {
+        setError("Transcription stopped. Parts already done are kept; Transcribe continues from there.");
+      } else {
+        setError(err instanceof Error ? err.message : "Transcription failed.");
+      }
       setTranscript((t) => t ?? "");
-      return;
+    } finally {
+      abortRef.current = null;
+      setProgress(null);
+      setBusy(null);
     }
-    setTranscript(data.text);
   }
 
   function loadReview(r: DraftResponse | null, source: SourceType, paras: string[]) {
@@ -326,14 +351,41 @@ export default function CaseWizard(props: Props) {
           {tab === "audio" && (
             <div className="space-y-4">
               <div>
-                <label className="label" htmlFor="audio">Recording (WAV, MP3, M4A · max 25 MB · never stored)</label>
+                <label className="label" htmlFor="audio">Recording (MP3, M4A, WAV, WebM · up to {formatDuration(MAX_RECORDING_SECONDS)} · never stored)</label>
                 <div className="flex flex-wrap items-center gap-3">
-                  <input id="audio" type="file" accept="audio/*,.wav,.mp3,.m4a,.webm" className="text-sm" onChange={(e) => { setAudio(e.target.files?.[0] ?? null); setTranscript(null); }} />
+                  <input id="audio" type="file" accept="audio/*,.wav,.mp3,.m4a,.webm" className="text-sm" disabled={busy === "transcribing"} onChange={(e) => { setAudio(e.target.files?.[0] ?? null); setTranscript(null); setTranscribedNote(null); setError(null); }} />
                   <button type="button" className="btn-ghost" aria-busy={busy === "transcribing"} disabled={!audio || busy !== null} onClick={transcribe}>
                     {busy === "transcribing" ? "Transcribing…" : "Transcribe"}
                   </button>
                 </div>
                 <p className="mt-2 text-xs text-charcoal">Confirm the recording-consent process before recording any real conference.</p>
+                {busy === "transcribing" && progress && (
+                  <div className="animate-unfold mt-4 space-y-2 border-t-2 border-t-gold pt-3" role="status" aria-live="polite">
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <p className="text-ink">
+                        {progress.phase === "reading" ? (
+                          "Reading the recording in your browser…"
+                        ) : (
+                          <>
+                            Transcribing: {progress.done} of {progress.total} part{progress.total === 1 ? "" : "s"} done
+                            <span className="text-charcoal"> · {formatDuration(progress.seconds)} recording</span>
+                          </>
+                        )}
+                      </p>
+                      <button type="button" className="text-xs font-semibold text-brand underline-offset-4 hover:underline" onClick={() => abortRef.current?.abort()}>
+                        Cancel
+                      </button>
+                    </div>
+                    {progress.phase === "reading" ? (
+                      <div className="load-sweep" aria-hidden />
+                    ) : (
+                      <div className="h-1 overflow-hidden rounded-full bg-line" aria-hidden>
+                        <div className="h-full bg-gold transition-[width] duration-500 ease-out" style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} />
+                      </div>
+                    )}
+                  </div>
+                )}
+                {transcribedNote && busy === null && <p className="animate-fade mt-2 text-xs text-ok-text">{transcribedNote}</p>}
                 {aiMode === "sample" && (
                   <p className="mt-1 text-xs text-warn-text">Sample mode: transcription needs an OpenAI key. You can type or paste the transcript below.</p>
                 )}

@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { config } from "@/lib/config";
 import { transcribeWithOpenAI } from "@/lib/ai/openai";
 
+/** OpenAI's limit. On Vercel a request is capped at 4.5 MB anyway, so the browser sends long recordings in parts (lib/audio). */
 const MAX_BYTES = 25 * 1024 * 1024;
+
+export const maxDuration = 120;
 
 /** Transcribes an uploaded recording in memory and returns editable text. The audio is not stored. */
 export async function POST(req: Request) {
