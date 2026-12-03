@@ -184,6 +184,10 @@ export const supabaseStore: Store = {
     );
   },
 
+  async setSensitivity(studentId, sensitivity) {
+    const updated = rows(await db().from("students").update({ sensitivity }).eq("id", studentId).select("id"));
+    if (!updated.length) throw new Error("Student not found");
+  },
   async listContactChanges(studentId) {
     return rows(
       await db().from("contact_changes").select("*").eq("student_id", studentId).order("changed_at", { ascending: false }),

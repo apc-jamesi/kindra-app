@@ -297,7 +297,12 @@ The concern rules (proposals, still to be confirmed by the guidance office):
    guidance head. Guardian messages ask for a callback with the student's first name and a reference, never the
    concern or note. Nothing is actually sent.
 
-**Point out:** only the counselor and the guidance head can act on alerts. Advisers see the status.
+9. Open **Sofia Ramos**. Under **Record access**, click **Mark as restricted**, choose a reason such as *Family or home
+   situation* and confirm. The 🔒 label and banner appear, and the audit log shows "marked restricted" with the reason.
+   **Remove restriction** undoes it, also with a reason. Advisers see the label but not the control.
+
+**Point out:** only the counselor and the guidance head can act on alerts or change whether a record is restricted.
+Advisers see the status.
 
 ## Part 10 · Reminders, restricted records and the Google Sheet
 

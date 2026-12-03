@@ -131,6 +131,13 @@ export const localStore: Store = {
     });
   },
 
+  async setSensitivity(studentId, sensitivity) {
+    await mutate((db) => {
+      const s = db.students.find((x) => x.id === studentId);
+      if (!s) throw new Error("Student not found");
+      s.sensitivity = sensitivity;
+    });
+  },
   async listContactChanges(studentId) {
     return (await load()).contactChanges.filter((c) => c.studentId === studentId).sort(desc((c) => c.changedAt));
   },

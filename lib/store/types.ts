@@ -7,6 +7,7 @@ import type {
   MeetingAction,
   MeetingMention,
   MeetingRecord,
+  Sensitivity,
   Student,
   UrgentAlert,
 } from "../types";
@@ -19,6 +20,8 @@ export type ItemPatch = Partial<Pick<ActionItem, "status" | "dueDate">> & Pick<A
 export interface Store {
   listStudents(): Promise<Student[]>;
   getStudent(id: string): Promise<Student | null>;
+  /** Marks a record Restricted or Standard (guidance staff only; the caller writes the audit row). */
+  setSensitivity(studentId: string, sensitivity: Sensitivity): Promise<void>;
 
   listCases(filter?: { studentId?: string }): Promise<CaseRecord[]>;
   getCase(id: string): Promise<CaseRecord | null>;

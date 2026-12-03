@@ -205,6 +205,11 @@ export const postgresStore: Store = {
     );
   },
 
+  async setSensitivity(studentId, sensitivity) {
+    await ensureSeeded();
+    const rows = await q("update students set sensitivity = $2 where id = $1 returning id", [studentId, sensitivity]);
+    if (!rows.length) throw new Error("Student not found");
+  },
   async listContactChanges(studentId) {
     return (await q("select * from contact_changes where student_id = $1 order by changed_at desc", [studentId])).map(toChange);
   },

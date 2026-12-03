@@ -126,6 +126,7 @@ A short version. The full tour, with every feature and what to point out, is [FE
 - Audio, including voice notes and the sound of uploaded videos, is transcribed before redaction. It is never stored, but each part goes to OpenAI.
 - The text of notes and transcripts is stored with each case so citations stay traceable, which needs a retention rule.
 - Sign-in uses Microsoft Entra, but roles are assigned in an environment variable (`KINDRA_USER_EMAILS`), so changing them needs a redeploy.
+- **Record access** on a student's page lets the guidance counselor or guidance head mark the record Restricted or remove it, with a reason from a fixed list (no free text, so no case details reach the audit log). Restricted adds the 🔒 label and banner, marks Drive reports RESTRICTED RECORD and keeps the student out of the Google Sheet; who can open the record doesn't change. Advisers see the label but can't change it.
 - The optional guest login (`KINDRA_GUEST_PASSCODE`) is one shared passcode. Use it only with fictional data, choose a new one per event, and remove it after the demo. Guests change the same data as everyone else.
 - SMS and calls are simulated (Outbox). Choosing a provider needs a decision on cost, sender name and consent.
 - The urgent-concern list and the "counselor approves family contact" rule need the guidance office's sign-off.
