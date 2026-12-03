@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { GUEST_NO_SEND } from "@/lib/guest";
 
 /** Saves the approved case report (with its current action plan) to the Kindra Google Drive folder as a Google Doc. */
-export default function SaveToDriveButton({ caseId }: { caseId: string }) {
+export default function SaveToDriveButton({ caseId, guest = false }: { caseId: string; guest?: boolean }) {
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
@@ -23,7 +24,7 @@ export default function SaveToDriveButton({ caseId }: { caseId: string }) {
 
   return (
     <div className="space-y-2">
-      <button type="button" className="btn-primary" aria-busy={state === "saving"} onClick={save} disabled={state === "saving"}>
+      <button type="button" className="btn-primary" aria-busy={state === "saving"} onClick={save} disabled={guest || state === "saving"}>
         {state === "saving" ? "Saving…" : state === "saved" ? "Save another copy" : "Save to Google Drive"}
       </button>
       {state === "saved" && (
@@ -37,6 +38,7 @@ export default function SaveToDriveButton({ caseId }: { caseId: string }) {
         Saves this case report and its current action plan as a Google Doc in the Kindra Drive folder. Includes the
         student&apos;s name, so share the folder only with staff who may see it.
       </p>
+      {guest && <p className="text-xs font-semibold text-charcoal">{GUEST_NO_SEND}</p>}
       {state === "error" && <p className="text-sm text-late-text">{error}</p>}
     </div>
   );

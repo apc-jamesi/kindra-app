@@ -170,12 +170,12 @@ export default async function CasePage({
         </section>
         <section className="card">
           <h2 className="mb-3 text-lg font-bold">Notify</h2>
-          <NotifyButton caseId={record.id} />
+          <NotifyButton caseId={record.id} guest={Boolean(user.guest)} />
         </section>
         {config.driveConfigured && (
           <section className="card">
             <h2 className="mb-3 text-lg font-bold">Google Drive</h2>
-            <SaveToDriveButton caseId={record.id} />
+            <SaveToDriveButton caseId={record.id} guest={Boolean(user.guest)} />
           </section>
         )}
         <section className="card">

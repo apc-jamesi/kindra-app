@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { USERS } from "./seed";
+import { guestEnabled, guestName, isGuestRole } from "./guest";
 import { getStore } from "./store";
 import { userIdForEmail } from "./userDirectory";
 import type { Student, User } from "./types";
@@ -13,6 +14,13 @@ import type { Student, User } from "./types";
  */
 export async function signedInUser(): Promise<(User & { email: string }) | null> {
   const session = await auth();
+  // Guest demo (lib/guest.ts): acts as a Kindra user under a "Guest · …" name, only while guest access is on.
+  if (session?.guestRole) {
+    const role = session.guestRole;
+    const user = USERS.find((u) => u.id === role);
+    if (!guestEnabled() || !isGuestRole(role) || !user) return null;
+    return { ...user, name: guestName(role), email: "", guest: true };
+  }
   const email = session?.user?.email;
   const user = USERS.find((u) => u.id === userIdForEmail(email));
   if (!email || !user) return null;

@@ -51,7 +51,7 @@ export default async function RemindersPage() {
           Open action items for your students, by due date, and your sections&apos; homeroom follow-ups. Change a status here and it updates everywhere.
         </p>
       </div>
-      {config.sheetsConfigured && <SheetSyncPanel links={links.map(({ section, url }) => ({ section, url }))} />}
+      {config.sheetsConfigured && <SheetSyncPanel links={links.map(({ section, url }) => ({ section, url }))} guest={Boolean(user.guest)} />}
       {groups.map((g) => (
         <section key={g.title} className={`card border-t-2 ${g.tone}`}>
           <h2 className="mb-3 text-lg font-bold">

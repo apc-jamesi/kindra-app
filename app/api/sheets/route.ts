@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { config } from "@/lib/config";
+import { GUEST_NO_SEND } from "@/lib/guest";
 import { errorMessage, fail } from "@/lib/http";
 import { canAccess, signedInUser } from "@/lib/session";
 import { syncSection } from "@/lib/sheets";
@@ -12,6 +13,7 @@ import { getStore } from "@/lib/store";
 export async function POST() {
   const user = await signedInUser();
   if (!user) return fail("Sign in required.", 401);
+  if (user.guest) return fail(GUEST_NO_SEND, 403);
   if (!config.sheetsConfigured) return fail("Google Sheets is not configured.", 400);
 
   const store = getStore();

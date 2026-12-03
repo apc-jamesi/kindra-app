@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { GUEST_NO_SEND } from "@/lib/guest";
 
 type Link = { section: string; url: string };
 
 /** "Update Google Sheet" on the Reminders page, with links to each section's sheet. */
-export default function SheetSyncPanel({ links: initial }: { links: Link[] }) {
+export default function SheetSyncPanel({ links: initial, guest = false }: { links: Link[]; guest?: boolean }) {
   const [links, setLinks] = useState(initial);
   const [state, setState] = useState<"idle" | "updating" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -29,7 +30,7 @@ export default function SheetSyncPanel({ links: initial }: { links: Link[] }) {
   return (
     <section className="card space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn-primary" aria-busy={state === "updating"} onClick={update} disabled={state === "updating"}>
+        <button type="button" className="btn-primary" aria-busy={state === "updating"} onClick={update} disabled={guest || state === "updating"}>
           {state === "updating" ? "Updating…" : "Update Google Sheet"}
         </button>
         {links.map((l) => (
@@ -43,6 +44,7 @@ export default function SheetSyncPanel({ links: initial }: { links: Link[] }) {
         One sheet per section, updated automatically when a status changes or a report is approved. Read only: change statuses
         here in Kindra so they are logged. Restricted records are never copied.
       </p>
+      {guest && <p className="text-xs font-semibold text-charcoal">{GUEST_NO_SEND} Guests can still open the sheet.</p>}
       {state === "done" && <p className="text-sm text-brand">{message}</p>}
       {state === "error" && <p className="text-sm text-late-text">{message}</p>}
     </section>

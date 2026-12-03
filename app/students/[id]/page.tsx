@@ -208,7 +208,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
               concerns={concernOptions}
               cases={cases.filter((c) => c.status !== "Closed").map((c) => ({ id: c.id, label: `${c.id} · ${c.caseType}` }))}
               escalateMinutes={escalateMinutes()}
-              emailOn={config.gmailConfigured}
+              emailOn={config.gmailConfigured && !user.guest}
             />
           </section>
           <section className="card space-y-3">
