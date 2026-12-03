@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import ActionItemsTable from "@/components/ActionItemsTable";
 import AlertCard from "@/components/AlertCard";
 import RaiseAlertForm from "@/components/RaiseAlertForm";
+import RestrictionControl from "@/components/RestrictionControl";
+import { RESTRICTED_EFFECTS } from "@/lib/restriction";
 import { CONCERN_RULES, escalateMinutes, isStaff, runEscalations } from "@/lib/alerts";
 import { toAlertRow } from "@/lib/alertViews";
 import { Chip, ConcernChips, Kpi, SensitivityChip, TimelinessChip } from "@/components/Chips";
@@ -237,6 +239,16 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
               </ul>
             )}
           </section>
+          {isStaff(user) && (
+            <section className="card space-y-3">
+              <h2 className="text-lg font-bold">Record access</h2>
+              <p className="text-sm">
+                This record is <strong>{student.sensitivity === "Restricted" ? "Restricted" : "Standard"}</strong>.
+              </p>
+              <p className="text-xs text-charcoal">{RESTRICTED_EFFECTS} Only guidance staff can change this.</p>
+              <RestrictionControl studentId={student.id} sensitivity={student.sensitivity} />
+            </section>
+          )}
           <Link href={`/audit?student=${student.id}`} className="block text-sm text-brand hover:underline">
             View this student&apos;s audit trail →
           </Link>
