@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { config } from "./config";
 import { formatDateTime } from "./format";
 import { alertRecipients, appUrl, sendEmail } from "./gmail";
+import { isGuestName } from "./guest";
 import { USERS } from "./seed";
 import type { Store } from "./store/types";
 import type { AlertMessage, Student, UrgentAlert, UrgentConcern, User } from "./types";
@@ -84,8 +85,13 @@ const EMAIL_FOOTER =
 /** Emails one staff member about an alert. A Gmail problem is written to the audit log and never blocks the alert. */
 async function emailStaff(store: Store, alert: UrgentAlert, staff: User, subject: string, lines: string[]): Promise<boolean> {
   if (!config.gmailConfigured) return false;
-  const to = alertRecipients(staff.id);
   const base = { actor: "Kindra (automatic)", entityType: "alert" as const, entityId: alert.id, studentId: alert.studentId };
+  // Alerts raised in the guest demo (lib/guest.ts) never email anyone, now or when they escalate.
+  if (isGuestName(alert.raisedBy)) {
+    await store.addAudit({ ...base, action: "email not sent", detail: `Guest demo: no email to ${staff.name}` });
+    return false;
+  }
+  const to = alertRecipients(staff.id);
   try {
     const body = [...lines, "", `Open the alert in Kindra: ${appUrl()}/alerts#${alert.id}`, "", `Ref ${alert.id}`, "", EMAIL_FOOTER].join("\n");
     await sendEmail(to, subject, body);

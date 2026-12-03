@@ -42,6 +42,8 @@ export interface User {
   role: Role;
   /** Demo SMS number for staff alerts (fictional). */
   phone?: string;
+  /** True for a guest demo session (lib/guest.ts): nothing is sent outside Kindra. */
+  guest?: boolean;
 }
 
 export interface Student {

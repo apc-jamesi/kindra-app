@@ -1,6 +1,7 @@
 # Kindra demo guide
 
-The three-minute pitch demo. For a tour of every feature, see [FEATURE_DEMO.md](FEATURE_DEMO.md).
+The three-minute pitch demo. For a tour of every feature, see [FEATURE_DEMO.md](FEATURE_DEMO.md). For the live run in
+the same order as the 60-second pitch video, see [LIVE_DEMO.md](LIVE_DEMO.md).
 
 ## Live site (used for the pitch)
 

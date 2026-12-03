@@ -138,11 +138,12 @@ export async function POST(req: Request) {
   } catch (err) {
     return fail(`Could not save the report: ${errorMessage(err)}`, 500);
   }
-  syncSectionInBackground(store, student.section);
+  // Guests (lib/guest.ts) never update Google Sheets or save to Google Drive.
+  if (!user.guest) syncSectionInBackground(store, student.section);
 
   // The report is already approved in Kindra; a Google Drive problem is logged but never undoes the approval.
   let driveUrl: string | null = null;
-  if (config.driveConfigured) {
+  if (config.driveConfigured && !user.guest) {
     try {
       driveUrl = (await saveHtmlAsGoogleDoc(reportFileName(record, student), reportHtml(record, student, items))).url;
       await store.addAudit({

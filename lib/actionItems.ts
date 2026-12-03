@@ -158,7 +158,7 @@ export async function setItemStatus(store: Store, user: User, id: string, status
     actor, action: "status changed", entityType: "action_item", entityId: id, studentId: student.id,
     detail: `${item.status} → ${status} (case ${item.caseId})`,
   });
-  syncSectionInBackground(store, student.section);
+  if (!user.guest) syncSectionInBackground(store, student.section); // guests never update Google Sheets
   return { ok: true, changed: true, item: updated, student };
 }
 
@@ -183,6 +183,6 @@ export async function setItemDueDate(store: Store, user: User, id: string, dueDa
     actor, action: "due date changed", entityType: "action_item", entityId: id, studentId: student.id,
     detail: `${shortDue(item.dueDate)} → ${shortDue(dueDate)} (case ${item.caseId})`,
   });
-  syncSectionInBackground(store, student.section);
+  if (!user.guest) syncSectionInBackground(store, student.section); // guests never update Google Sheets
   return { ok: true, changed: true, item: updated, student };
 }

@@ -3,11 +3,12 @@ import "@fontsource-variable/montserrat";
 import "@fontsource-variable/raleway";
 import Image from "next/image";
 import Link from "next/link";
-import { signOut } from "@/auth";
+import { signIn, signOut } from "@/auth";
 import NavLinks from "@/components/NavLinks";
 import { Toaster } from "@/components/ui/sonner";
 import { navCounts } from "@/lib/alertViews";
 import { config } from "@/lib/config";
+import { GUEST_ROLE_LABELS, GUEST_ROLES, isGuestRole } from "@/lib/guest";
 import { signedInUser } from "@/lib/session";
 import "./globals.css";
 
@@ -18,7 +19,8 @@ export const metadata: Metadata = {
 };
 
 /** Which outside services this deployment uses. Shown once, quietly, in the footer (not as header badges). */
-function services(): { name: string; value: string; state: "on" | "off" | "simulated" }[] {
+function services(guest: boolean): { name: string; value: string; state: "on" | "off" | "simulated" }[] {
+  const send = (on: boolean) => (guest && on ? { value: "off for guests", state: "off" as const } : { value: on ? "on" : "off", state: on ? ("on" as const) : ("off" as const) });
   return [
     { name: "AI", value: config.aiMode === "openai" ? "OpenAI" : "sample mode", state: config.aiMode === "openai" ? "on" : "off" },
     {
@@ -27,9 +29,9 @@ function services(): { name: string; value: string; state: "on" | "off" | "simul
       state: config.dataMode !== "local" ? "on" : "off",
     },
     { name: "SMS", value: "simulated", state: "simulated" },
-    { name: "Drive", value: config.driveConfigured ? "on" : "off", state: config.driveConfigured ? "on" : "off" },
-    { name: "Gmail", value: config.gmailConfigured ? "on" : "off", state: config.gmailConfigured ? "on" : "off" },
-    { name: "Sheets", value: config.sheetsConfigured ? "on" : "off", state: config.sheetsConfigured ? "on" : "off" },
+    { name: "Drive", ...send(config.driveConfigured) },
+    { name: "Gmail", ...send(config.gmailConfigured) },
+    { name: "Sheets", ...send(config.sheetsConfigured) },
   ];
 }
 
@@ -62,8 +64,36 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </Link>
             {user && <NavLinks items={nav} />}
             {user && (
-              <div className="ml-auto flex items-center gap-5">
-                <span className="text-right text-xs leading-tight" title={user.email}>
+              <div className="ml-auto flex flex-wrap items-center gap-5">
+                {user.guest && (
+                  <form
+                    className="flex items-center gap-2"
+                    action={async (form: FormData) => {
+                      "use server";
+                      // Only a current guest may switch, so the passcode never leaves the server.
+                      const me = await signedInUser();
+                      const role = form.get("role");
+                      if (!me?.guest || !isGuestRole(role)) return;
+                      await signIn("guest", { passcode: process.env.KINDRA_GUEST_PASSCODE ?? "", role, redirectTo: "/" });
+                    }}
+                  >
+                    <label htmlFor="guest-role" className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                      <span className="size-2 rounded-full bg-gold" aria-hidden />
+                      Guest demo, acting as
+                    </label>
+                    <select id="guest-role" name="role" defaultValue={user.id} className="field w-auto py-1 text-xs">
+                      {GUEST_ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {GUEST_ROLE_LABELS[r]}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="submit" className="btn-ghost px-3 py-1 text-xs">
+                      Switch
+                    </button>
+                  </form>
+                )}
+                <span className="text-right text-xs leading-tight" title={user.email || undefined}>
                   <span className="block font-semibold text-ink">{user.name}</span>
                   <span className="hidden text-charcoal sm:inline">{user.label}</span>
                 </span>
@@ -96,7 +126,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </div>
             {user && (
               <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-white/75" aria-label="Connected services">
-                {services().map((s) => (
+                {services(Boolean(user.guest)).map((s) => (
                   <li key={s.name} className="flex items-center gap-1.5">
                     <span className={`size-1.5 rounded-full ${DOT[s.state]}`} aria-hidden />
                     {s.name}: {s.value}

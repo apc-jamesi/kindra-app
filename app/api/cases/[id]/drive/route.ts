@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { config } from "@/lib/config";
 import { saveHtmlAsGoogleDoc } from "@/lib/drive";
+import { GUEST_NO_SEND } from "@/lib/guest";
 import { errorMessage, fail } from "@/lib/http";
 import { reportFileName, reportHtml } from "@/lib/reportDoc";
 import { accessibleStudent } from "@/lib/session";
@@ -18,6 +19,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   if (!record || !record.report) return fail("Only an approved case report can be saved to Google Drive.", 404);
   const { user, student } = await accessibleStudent(record.studentId);
   if (!student) return fail("You can only save your own advisees' case reports.", 403);
+  if (user.guest) return fail(GUEST_NO_SEND, 403);
   if (!config.driveConfigured) return fail("Google Drive is not configured. Set GOOGLE_DRIVE_FOLDER_ID in .env.", 503);
 
   const items = await store.listActionItems({ caseId: id });
